@@ -105,10 +105,11 @@ table.st th,table.st td{border:1px solid var(--line);padding:6px 8px;text-align:
 table.st th{background:#f1f5f9}
 /* ===== 标记样式 ===== */
 /* ===== 小蓝点标记（统一蓝色，内显姓氏首字，下方挂任务完成勾） ===== */
-.drop{width:26px;height:26px;position:relative;cursor:grab;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+/* 关键：Marker 用 center 锚点 + 缩放原点在圆心 → 任何缩放级别圆心都精确钉在坐标点上，零漂移 */
+.drop{width:24px;height:24px;position:relative;cursor:grab;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .drop:active{cursor:grabbing}
-.pinS{width:26px;height:26px;transform-origin:50% 100%;transition:transform .15s;position:relative}
-.drop .dot{width:22px;height:22px;margin:2px auto 0;border-radius:50%;background:linear-gradient(160deg,#3b82f6,#1d4ed8);border:2px solid #fff;box-shadow:0 0 0 1px rgba(37,99,235,.4),0 1px 4px rgba(0,0,0,.3);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.pinS{width:24px;height:24px;transform-origin:50% 50%;position:relative}
+.drop .dot{width:22px;height:22px;margin:1px;box-sizing:border-box;border-radius:50%;background:linear-gradient(160deg,#3b82f6,#1d4ed8);border:2px solid #fff;box-shadow:0 0 0 1px rgba(37,99,235,.4),0 1px 4px rgba(0,0,0,.3);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .drop .ticks{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:flex;gap:1px;pointer-events:none;margin-top:-2px}
 .drop .tick{width:13px;height:13px;border-radius:50%;background:#10b981;color:#fff;font-size:9px;line-height:11px;text-align:center;border:1.5px solid #fff;font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.3)}
 /* 卡片任务框 */
@@ -280,7 +281,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v3.7 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v3.7.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -645,7 +646,7 @@ function drawMarker(h){
   el.innerHTML='<div class="pinS"><div class="dot">'+esc(txt)+'</div>'+tickHtml(h)+'</div>';
   el.title=(h.no?'编号'+h.no+' · ':'')+(h.owner||h.label||'未命名')+(h.biz&&h.biz.type!=='none'?' · '+(h.biz.name||'经营主体'):'');
   el.onclick=function(ev){ev.stopPropagation();if(el._dragT&&Date.now()-el._dragT<250)return;openCard(h.id);};
-  var mk=new maplibregl.Marker({element:el,anchor:'bottom',draggable:true}).setLngLat([h.lon,h.lat]).addTo(map);
+  var mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat([h.lon,h.lat]).addTo(map); // 默认 center 锚点：圆心=坐标点
   mk.on('dragend',function(){ // 拖到对应房屋后自动保存
     if(ROLE!=='admin'&&ROLE!=='wl'){mk.setLngLat([h.lon,h.lat]);showHint('当前身份无编辑权限');return;}
     var ll=mk.getLngLat();
@@ -1885,7 +1886,7 @@ map.on('click',function(){if(cardId&&Date.now()-cardAt>350)closeCard();});
 })();
 
 if(window.innerWidth<=600&&document.getElementById('legend')){toggleLegend();} // 手机端图例默认折叠
-window.__VER='v3.7';
+window.__VER='v3.7.1';
 </script>
 </body>
 </html>
