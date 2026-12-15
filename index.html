@@ -312,7 +312,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v3.8 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v3.8.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -1315,16 +1315,17 @@ function stamp(){var d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).
 /* 备份合并导入公共段：户/区域/村部/任务/镇政府，按 id 去重，只增不覆盖（v3.8 补上任务与镇政府——此前导入备份会把任务丢掉） */
 function mergeData(d){
   var n={houses:0,tasks:0,gov:0};
+  if(!Array.isArray(d.houses))d.houses=[];
   var ids={};DATA.houses.forEach(function(h){ids[h.id]=1;});
-  d.houses.forEach(function(h){if(!ids[h.id]){DATA.houses.push(h);n.houses++;}});
-  if(d.polys){var pids={};DATA.polys.forEach(function(p){pids[p.id]=1;});d.polys.forEach(function(p){if(!pids[p.id])DATA.polys.push(p);});}
+  d.houses.forEach(function(h){if(h&&h.id&&!ids[h.id]){DATA.houses.push(h);n.houses++;}});
+  if(Array.isArray(d.polys)){var pids={};DATA.polys.forEach(function(p){pids[p.id]=1;});d.polys.forEach(function(p){if(p&&p.id&&!pids[p.id])DATA.polys.push(p);});}
   if(d.hall&&!DATA.hall)DATA.hall=d.hall;
-  if(d.tasks){var tids={};DATA.tasks.forEach(function(t){tids[t.id]=1;});d.tasks.forEach(function(t){if(!tids[t.id]){DATA.tasks.push(t);n.tasks++;}});}
+  if(Array.isArray(d.tasks)){var tids={};DATA.tasks.forEach(function(t){tids[t.id]=1;});d.tasks.forEach(function(t){if(t&&t.id&&!tids[t.id]){DATA.tasks.push(t);n.tasks++;}});}
   if(d.gov){
     var g=govData();
     if(d.gov.pos&&!g.pos){g.pos=d.gov.pos;n.gov++;}
     ['contact','tel','addr'].forEach(function(k){if(d.gov.info&&d.gov.info[k]&&!g.info[k])g.info[k]=d.gov.info[k];});
-    if(d.gov.items){var gids={};g.items.forEach(function(x){gids[x.id]=1;});d.gov.items.forEach(function(x){if(!gids[x.id]){g.items.push(x);n.gov++;}});}
+    if(Array.isArray(d.gov.items)){var gids={};g.items.forEach(function(x){gids[x.id]=1;});d.gov.items.forEach(function(x){if(x&&x.id&&!gids[x.id]){g.items.push(x);n.gov++;}});}
   }
   return n;
 }
@@ -1335,27 +1336,36 @@ function exportJSON(){
   localStorage.setItem('tanyuan_lastbak',String(Date.now()));
   showHint('✅ 备份已下载（含数据+账号），请妥善保存');
 }
+/* 备份文件解析（导入唯一入口）：同时认 v2（{v:2,data,users} 数据+账号打包）和 v1（数据直接在最外层）两种格式
+   v3.8.1 修复：v3.6 起导出改为 v2 打包，但导入仍按 v1 在最外层找 houses → 自己导出的备份自己导不回 */
+function parseBackup(text){
+  var d;
+  try{d=JSON.parse(text);}
+  catch(e){throw new Error('文件内容不是有效的备份（可能没有下载完整，或被改过）');}
+  if(d&&typeof d==='object'&&d.data&&Array.isArray(d.data.houses))return {data:d.data,users:d.users||null,ver:2};
+  if(d&&Array.isArray(d.houses))return {data:d,users:d.users||null,ver:1};
+  throw new Error('文件里没有找到户档数据');
+}
 function importJSON(inp){
   var f=inp.files[0];if(!f)return;
   var r=new FileReader();
   r.onload=function(){
     try{
-      var d=JSON.parse(r.result);
-      if(!d.houses)throw 0;
-      if(d.users){ // v2 备份：连账号一起恢复
+      var bk=parseBackup(r.result),d=bk.data,nu=0;
+      if(bk.users){ // 连账号一起恢复
         var cur=getUsers();
-        d.users.wl=(d.users.wl||[]).filter(function(w){return !cur.wl.some(function(x){return x.acc===w.acc;});});
-        d.users.vill=(d.users.vill||[]).filter(function(v){return !cur.vill.some(function(x){return x.acc===v.acc;});});
-        setUsers({wl:cur.wl.concat(d.users.wl),vill:cur.vill.concat(d.users.vill)});
+        var addW=(bk.users.wl||[]).filter(function(w){return !cur.wl.some(function(x){return x.acc===w.acc;});});
+        var addV=(bk.users.vill||[]).filter(function(v){return !cur.vill.some(function(x){return x.acc===v.acc;});});
+        nu=addW.length+addV.length;
+        if(nu)setUsers({wl:cur.wl.concat(addW),vill:cur.vill.concat(addV)});
       }
       var n=mergeData(d);
       save();redrawAll();refreshLegend();
-      var msg='✅ 导入完成，新增 '+n.houses+' 户'+(n.tasks?('、'+n.tasks+' 项任务'):'')+(n.gov?('、'+n.gov+' 条镇政府工作内容'):'');
-      if(d.users)msg+='，账号已恢复';
-      if(!n.houses&&!d.users&&!n.tasks&&!n.gov)msg='未发现新数据（重复的未导入）';
+      var msg='✅ 导入完成，新增 '+n.houses+' 户'+(n.tasks?('、'+n.tasks+' 项任务'):'')+(n.gov?('、'+n.gov+' 条镇政府工作内容'):'')+(nu?('、'+nu+' 个账号'):'');
+      if(!n.houses&&!nu&&!n.tasks&&!n.gov)msg='✅ 导入完成：备份里的数据都已存在，没有重复导入';
       showHint(msg);alert(msg);
       var dm=document.getElementById('dataM');if(dm)dm.style.display='none';
-    }catch(e){alert('文件格式不对，导入失败');}
+    }catch(e){alert('导入失败：'+(e&&e.message?e.message:'文件格式不对')+'\n\n您的备份文件本身是完好的，不会丢数据。若反复失败请把这个文件发给我。');}
   };
   r.readAsText(f);inp.value='';
 }
@@ -1365,31 +1375,39 @@ function restoreFromBak(inp){
   var r=new FileReader();
   r.onload=function(){
     try{
-      var d=JSON.parse(r.result);
-      if(!d.houses)throw 0;
-      if(d.users){localStorage.setItem('tanyuan_users',JSON.stringify(d.users));idbSet('users',d.users);}
+      var bk=parseBackup(r.result),d=bk.data;
+      if(bk.users){localStorage.setItem('tanyuan_users',JSON.stringify(bk.users));idbSet('users',bk.users);}
       var n=mergeData(d);
       save();redrawAll();refreshLegend();
-      alert('✅ 已恢复 '+n.houses+' 户数据'+(n.tasks?('、'+n.tasks+' 项任务'):'')+(d.users?'和账号':'')+'，请登录');
-    }catch(e){alert('备份文件格式不对');}
+      alert('✅ 已恢复 '+n.houses+' 户数据'+(n.tasks?('、'+n.tasks+' 项任务'):'')+(bk.users?'和账号':'')+'，请登录');
+    }catch(e){alert('恢复失败：'+(e&&e.message?e.message:'备份文件格式不对')+'\n\n您的备份文件本身是完好的，不会丢数据。若反复失败请把这个文件发给我。');}
   };
   r.readAsText(f);inp.value='';
 }
 function exportCSV(){
-  var rows=[['编号','组','门牌','户主','户主身份','身份证号','电话','成员姓名','成员身份证号','关系','性别','年龄','健康状况','政治面貌','年收入(元)','就业','家庭类型','经营主体','补贴','坐标','备注']];
+  /* 与导入模板完全同构（TPL_HEAD 23 列），成员/补贴各按行展开 → 导出的花名册改完可原样导回
+     v3.8.1 修复：此前补贴多项合并成一格文字（"耕地地力(500元)；低保金(3000元)"），导回时金额丢失 */
+  var rows=[TPL_HEAD];
   var tmap={tuopin:'脱贫户',jiance:'监测户',dibao:'低保户',wubao:'特困',canji:'残疾家庭',jun:'军烈属'};
+  var bmap={coop:'合作社',company:'公司',farm:'家庭农场',shop:'个体工商户'};
   DATA.houses.forEach(function(h){
     var tags=(h.tags||[]).map(function(t){return tmap[t]||t;}).join('/');
-    var biz=h.biz.type!=='none'?(h.biz.name||h.biz.type):'';
-    var subs=(h.subsidies||[]).map(function(s){return (s.name||'')+(s.amount?'('+s.amount+'元)':'');}).join('；');
-    var ms=h.members&&h.members.length?h.members:[{name:''}];
-    ms.forEach(function(m){
-      rows.push([h.no,h.group,h.label,h.owner,h.owner_role||'',h.owner_idcard||'',h.phone,m.name,m.idcard||'',m.rel,m.sex,m.age,m.health,m.politics,m.income,m.job,tags,biz,subs,h.lon.toFixed(6)+','+h.lat.toFixed(6),h.note]);
-    });
+    var hasBiz=h.biz&&h.biz.type&&h.biz.type!=='none';
+    var ms=(h.members&&h.members.length)?h.members:[{}];
+    var ss=(h.subsidies&&h.subsidies.length)?h.subsidies:[{}];
+    var cnt=Math.max(ms.length,ss.length);
+    for(var i=0;i<cnt;i++){
+      var m=ms[i]||{},s=ss[i]||{};
+      /* 按表头名取值（TPL_HEAD.map），列顺序由模板决定，永远不会错位 */
+      var col={'编号':h.no||'','户主':h.owner||'','户主身份':h.owner_role||'','身份证号':h.owner_idcard||'','电话':h.phone||'','组':h.group||'','门牌':h.label||'','坐标':h.lon.toFixed(6)+','+h.lat.toFixed(6),
+        '成员姓名':m.name||'','成员身份证号':m.idcard||'','与户主关系':m.rel||'','性别':m.sex||'','年龄':m.age==null?'':m.age,'政治面貌':m.politics||'','健康状况':m.health||'','年收入(元)':m.income==null?'':m.income,'就业':m.job||'',
+        '家庭类型':tags,'补贴项目':s.name||'','补贴金额(元/年)':s.amount==null?'':s.amount,'经营主体类型':hasBiz?(bmap[h.biz.type]||h.biz.type):'','经营主体名称':hasBiz?(h.biz.name||''):'','备注':h.note||''};
+      rows.push(TPL_HEAD.map(function(k){return col[k]==null?'':col[k];}));
+    }
   });
   var csv='\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
   dl('檀园村花名册_'+stamp()+'.csv',csv,'text/csv');
-  showHint('花名册已下载，可用Excel打开');
+  showHint('花名册已下载，可用Excel打开；改完可直接原样导入');
 }
 function clearAll(){
   if(!confirm('⚠️ 确定清空全部户档、区域和任务（含镇政府工作内容）？此操作不可恢复！\n建议先导出备份。镇政府位置保留。'))return;
@@ -1417,7 +1435,11 @@ function dlTemplate(){
 var HMAP={'编号':'no','房号':'no','户主':'owner','户主姓名':'owner','电话':'phone','联系电话':'phone','手机':'phone','身份证号':'oidcard','身份证':'oidcard','证件号':'oidcard','户主身份证号':'oidcard','户主身份':'orole','坐标':'coord','坐标(经纬度)':'coord','经纬度':'coord','组':'group','村组':'group','小组':'group','组别':'group','门牌':'label','门牌号':'label','别名':'label','成员姓名':'mname','姓名':'mname','人口姓名':'mname','成员身份证号':'midcard','成员身份证':'midcard','关系':'rel','与户主关系':'rel','性别':'sex','年龄':'age','政治面貌':'politics','健康状况':'health','健康':'health','年收入':'income','年收入(元)':'income','收入':'income','就业':'job','就业就学':'job','职业':'job','家庭类型':'tags','标签':'tags','类型':'tags','补贴项目':'sname','补贴':'sname','补贴名称':'sname','补贴金额':'samount','补贴金额(元/年)':'samount','补贴金额(元)':'samount','经营主体类型':'biztype','经营主体名称':'bizname','备注':'note'};
 var TAGREV={'脱贫户':'tuopin','脱贫':'tuopin','监测户':'jiance','监测':'jiance','低保户':'dibao','低保':'dibao','特困':'wubao','五保':'wubao','特困/五保':'wubao','残疾家庭':'canji','残疾':'canji','军烈属':'jun','军属':'jun'};
 var BIZREV={'无':'none','':'none','合作社':'coop','公司':'company','家庭农场':'farm','个体工商户':'shop','个体户':'shop'};
-function normHead(h){return String(h||'').replace(/[\s（）()：:、,，\/]/g,function(c){return '';}).replace(/[\s（）()：:、,，]/g,'');}
+/* 表头归一化：括号连同里面的单位整体去掉（"补贴金额(元/年)"→"补贴金额"），再去空白和标点
+   v3.8.1 修复：此前只删括号保留"元/年"，导致带单位的表头（补贴金额等）永远匹配不上 */
+function normHead(h){return String(h||'').replace(/[（(][^）)]*[）)]/g,'').replace(/[\s：:、,，\/]/g,'');}
+/* 匹配表的键也做同样的归一化，保证两边用同一把尺子 */
+var HMAP_N={};Object.keys(HMAP).forEach(function(k){HMAP_N[normHead(k)]=HMAP[k];});
 function importXls(inp){
   var f=inp.files[0];if(!f)return;
   var ext=(f.name.split('.').pop()||'').toLowerCase();
@@ -1482,7 +1504,7 @@ function parseTable(rows){
     if(hs.some(function(h){return h==='编号'||h==='户主'||h==='户主姓名';})){hi=i;break;}
   }
   if(hi<0)throw new Error('没找到表头行（需含「编号」或「户主」列）');
-  var heads=(rows[hi]||[]).map(function(h){return HMAP[normHead(h)]||'';});
+  var heads=(rows[hi]||[]).map(function(h){return HMAP_N[normHead(h)]||'';});
   var groups={},order=[],lastKey=null;
   for(var i=hi+1;i<rows.length;i++){
     var r=rows[i];if(!r||!r.length)continue;
@@ -1529,9 +1551,20 @@ function parseTable(rows){
       }
       if(o.biztype){var bt=BIZREV[o.biztype]||'none';if(bt!=='none')h.biz={type:bt,name:o.bizname||'',note:''};}
       if(o.sname){
-        var amt=o.samount||'';
-        var dup=h.subsidies.some(function(s){return s.name===o.sname&&String(s.amount)===String(amt);});
-        if(!dup)h.subsidies.push({name:o.sname,amount:amt,note:''});
+        /* 兼容旧版花名册：多项补贴合并在一格，形如「耕地地力保护(500元)；低保金(3000元)」→ 拆回项目+金额 */
+        var list=[];
+        if(!o.samount&&/[；;]/.test(o.sname)){
+          o.sname.split(/[；;]/).forEach(function(one){
+            var mm=String(one).trim().match(/^(.*?)\s*[\(（]\s*([\d.]+)\s*元?\s*[\)）]\s*$/);
+            if(mm)list.push({name:mm[1].trim(),amount:mm[2]});
+            else if(one.trim())list.push({name:one.trim(),amount:''});
+          });
+        }else list.push({name:o.sname,amount:o.samount||''});
+        list.forEach(function(it){
+          if(!it.name)return;
+          var dup=h.subsidies.some(function(s){return s.name===it.name&&String(s.amount)===String(it.amount);});
+          if(!dup)h.subsidies.push({name:it.name,amount:it.amount,note:''});
+        });
       }
       if(o.mname){
         var m=null;
@@ -1541,6 +1574,7 @@ function parseTable(rows){
         }
         if(!m){m={name:o.mname,rel:o.rel||'其他',sex:o.sex||'男',age:'',idcard:'',health:'健康',income:'',politics:'群众',job:''};h.members.push(m);}
         mk++;
+        if(o.mname)m.name=o.mname; // 复用空白成员位时也要写入姓名（v3.8.1 修复：此前漏写，首成员只剩关系）
         if(o.rel)m.rel=o.rel;
         if(o.sex)m.sex=o.sex;
         if(o.age)m.age=o.age;
@@ -2152,7 +2186,7 @@ map.on('click',function(){if(cardId&&Date.now()-cardAt>350)closeCard();});
 })();
 
 if(window.innerWidth<=600&&document.getElementById('legend')){toggleLegend();} // 手机端图例默认折叠
-window.__VER='v3.8';
+window.__VER='v3.8.1';
 </script>
 </body>
 </html>
