@@ -139,6 +139,32 @@ table.st th{background:#f1f5f9}
 .nolab{height:20px;min-width:20px;width:auto;padding:0 6px;border-radius:10px;background:rgba(37,99,235,.92);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab;white-space:nowrap}
 .nolab.empty{width:12px;height:12px;background:rgba(37,99,235,.55)}
 .hallmk{font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));cursor:pointer}
+/* ===== 镇政府地标（白底红圈 + 镇政府标签：点开工作台，可拖动校准位置） ===== */
+/* 脉冲动画做在内层 .gi 上——库把定位 transform 写在标记根元素上，根元素不能动 */
+.govmk{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));user-select:none;-webkit-user-select:none}
+.govmk .gi{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #dc2626;box-shadow:0 1px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+.govmk .gi.arrive{animation:govPulse .55s ease-in-out 3}
+@keyframes govPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.3)}}
+.govmk .gl{margin-top:-4px;background:rgba(185,28,28,.96);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:9px;border:1.5px solid #fff;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+/* ===== 镇政府工作台 ===== */
+.gmod{margin-top:6px}
+.gmod h4{font-size:13px;color:#b91c1c;margin:12px 0 8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gmod h4::before{content:"";width:4px;height:14px;background:#dc2626;border-radius:2px;flex:none}
+.gmod h4 small{font-weight:400;font-size:11px;color:#94a3b8}
+.gnote{font-size:11px;color:#94a3b8;margin-top:8px;line-height:1.7}
+.gempty{font-size:13px;color:#94a3b8;text-align:center;padding:14px 0;line-height:1.7}
+.gtown{display:inline-block;font-size:10px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:4px;padding:0 4px;margin-right:5px;vertical-align:1px}
+.girow{display:flex;gap:8px;font-size:13.5px;padding:6px 0;border-bottom:1px dashed #f1f5f9}
+.girow .k{color:#64748b;width:64px;flex:none}
+.girow a{color:#2563eb}
+.wi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.wih{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.wcat{font-size:10.5px;font-weight:700;color:#b91c1c;background:#fee2e2;border-radius:6px;padding:1px 6px;flex:none}
+.wib{font-size:13px;color:#334155;margin-top:5px;line-height:1.65;white-space:pre-wrap;word-break:break-all}
+.wif{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;color:#94a3b8;flex-wrap:wrap}
+.wif .ops{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.wi.done .wih b{text-decoration:line-through;color:#94a3b8}
+.wok{font-size:11px;font-weight:700;color:#047857}
 /* 区域信息弹窗 */
 #areaInfo{position:absolute;inset:0;z-index:42;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:16px}
 #areaInfo.open{display:flex}
@@ -158,6 +184,8 @@ table.st th{background:#f1f5f9}
  .btn{padding:8px 10px;font-size:12px}
  #penPanel{top:auto;bottom:150px;right:8px;left:8px;width:auto}
  #toolbar{left:8px;right:8px;transform:none;justify-content:flex-start}
+ #toolbar .lg{display:none}
+ #toolbar #btnMore{position:sticky;right:0;z-index:1;box-shadow:-8px 0 6px -5px rgba(15,23,42,.35)} /* 挤不下时「⋯」始终贴右可见 */
  .maplibregl-ctrl-bottom-right{bottom:64px;right:8px}
  #legend{bottom:132px}
 }
@@ -181,7 +209,7 @@ table.st th{background:#f1f5f9}
 .btn.icon{padding:9px 11px;font-size:15px}
 .sheet{position:absolute;inset:0;z-index:44;background:rgba(15,23,42,.45);display:none;align-items:flex-end;justify-content:center}
 .sheet.open{display:flex}
-.mpanel{background:#fff;border-radius:18px 18px 0 0;width:min(420px,100vw);padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(2,6,23,.35)}
+.mpanel{background:#fff;border-radius:18px 18px 0 0;width:min(420px,100vw);padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(2,6,23,.35);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .mi{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:none;background:#f8fafc;border-radius:12px;padding:11px 14px;font-size:14.5px;font-weight:600;cursor:pointer;margin-bottom:7px;color:var(--txt);text-align:left}
 .mi small{font-weight:400;font-size:11.5px;color:#94a3b8;margin-top:2px}
 .mi:active{background:#eef2ff}
@@ -256,6 +284,8 @@ table.st th{background:#f1f5f9}
   <div class="li"><span class="dot" style="background:#ef4444"></span>监测户</div>
   <div class="li"><span class="dot" style="background:#3b82f6"></span>低保/特困</div>
   <div class="li"><span class="dot" style="background:#10b981"></span>经营主体</div>
+  <div class="li"><span style="font-size:13px;line-height:1">🏛️</span>村部</div>
+  <div class="li"><span style="font-size:13px;line-height:1">🏢</span>镇政府 <span style="color:#94a3b8;font-size:11px">点开工作台</span></div>
   <div class="sep"></div>
   <div class="li" style="font-weight:700;color:#334155">区域图层(点显隐)</div>
   </div>
@@ -268,7 +298,8 @@ table.st th{background:#f1f5f9}
 
 <div id="toolbar">
   <button class="btn ghost" id="btnPen" title="画村界/组界/田/山边界，闭合后也可设为屋顶">✏️ 画区域</button>
-  <button class="btn ghost" id="btnDetect" title="自动识别当前视野内屋顶">🔍 识别屋顶</button>
+  <button class="btn ghost" id="btnDetect" title="自动识别当前视野内屋顶">🔍 识别<span class="lg">屋顶</span></button>
+  <button class="btn ghost" id="btnGov" title="前往镇政府（点地图上的镇政府图标可打开工作台）">🏢 镇政府</button>
   <button class="btn ghost" id="btnHome" title="回到村部">🏠 回村</button>
   <button class="btn ghost" id="btnMore" title="更多">⋯</button>
 </div>
@@ -281,7 +312,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v3.7.1 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v3.8 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -290,21 +321,15 @@ table.st th{background:#f1f5f9}
   <div class="mpanel" style="max-height:82vh">
     <h3 style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">📋 村务任务 <button class="btn small" onclick="document.getElementById('taskM').classList.remove('open')">关闭</button></h3>
     <div id="taskList"></div>
-    <div id="taskForm" style="display:none;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px">
-      <div style="font-size:13px;font-weight:700;margin-bottom:8px" id="tf_t">➕ 发布任务</div>
-      <input type="hidden" id="tf_id">
-      <input type="text" id="tf_title" placeholder="任务名称（如：二轮土地延包）" style="margin-bottom:8px">
-      <textarea id="tf_goal" placeholder="任务目标/要求（村民能看到）" style="margin-bottom:8px"></textarea>
-      <label class="fl">截止时间</label>
-      <input type="date" id="tf_due" style="margin-bottom:10px">
-      <div style="display:flex;gap:8px">
-        <button class="btn pri" onclick="taskSave()">💾 发布</button>
-        <button class="btn" onclick="document.getElementById('taskForm').style.display='none'">取消</button>
-      </div>
-    </div>
-    <button class="btn pri" id="taskAdd" onclick="taskNew()" style="margin-top:12px">➕ 发布任务</button>
-    <p style="font-size:11px;color:#94a3b8;margin-top:10px">村民打开自家卡片即可勾选完成；地图上蓝点下方会显示完成勾。</p>
+    <div id="tfform" style="display:none;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px"></div>
+    <button class="btn pri" id="taskAdd" onclick="taskNew('tf','village')" style="margin-top:12px">➕ 发布任务</button>
+    <p style="font-size:11px;color:#94a3b8;margin-top:10px">村民打开自家卡片即可勾选完成；地图上蓝点下方会显示完成勾。镇政府下发的任务带「镇」标，在「🏢 镇政府」工作台里发布。</p>
   </div>
+</div>
+
+<!-- 镇政府工作台（点地图上的镇政府图标打开） -->
+<div id="govM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mpanel" id="govPanel" style="max-height:86vh"></div>
 </div>
 
 <!-- 用户菜单（底部弹出） -->
@@ -406,6 +431,7 @@ table.st th{background:#f1f5f9}
       <li>点标记先出<b>简略卡片</b>（编号/户主/身份/证件/电话），「查看详情」进完整档案，「删除」需二次确认</li>
       <li>有 Excel 花名册？💾数据 → 📥 Excel批量导入，按编号自动挂到屋顶上（先下载模板照着填）</li>
       <li><b>🏠 回村</b>：一键飞回村部（在「⋯ 更多」里用「设置村部」定好位置后生效）</li>
+      <li><b>🏢 镇政府</b>：底部「镇政府」一键飞到镇政府；点地图上的镇政府图标打开<b>工作台</b>——镇政府下发的任务、通知/会议/材料等工作内容都在里面（图标位置不准可直接拖动校准）</li>
       <li>🏔️ 想看立体实景：「⋯ 更多」→ 3D 实景视角；画区域/框屋顶会自动切回俯视</li>
     </ol>
     <button class="btn pri" onclick="localStorage.setItem('tanyuan_guide','1');document.getElementById('guide').classList.remove('open')">开始使用</button>
@@ -458,6 +484,8 @@ function load(){
   if(!d.draft)d.draft=null;
   if(!d.hall)d.hall=null;
   if(!d.tasks)d.tasks=[];
+  if(!d.gov)d.gov={}; // v3.8：镇政府 {pos:[lon,lat]（空=初始位置）, info:{contact,tel,addr}, items:[工作内容]}
+  if(!d.gov.items)d.gov.items=[];
   /* 旧区域自动补算面积（v3.7 前画的区域没有 area 字段） */
   d.polys.forEach(function(p){if(!p.area&&p.ring&&p.ring.length>2)p.area=polyAreaMu(p.ring);});
   return d;
@@ -524,7 +552,7 @@ document.getElementById('btnLoc').onclick=function(){
 };
 
 /* ============ 工具模式切换 ============ */
-var tool=null; // 'pen'|'hall'
+var tool=null; // 'pen'|'hall'|'gov'
 function setTool(t){
   if(t&&ROLE!=='admin'){showHint('当前身份无此权限');return;}
   if(t==='pen'){ // 画区域自动转俯视，方便绘制
@@ -536,6 +564,7 @@ function setTool(t){
   map.getCanvas().style.cursor=tool?'crosshair':'';
   if(tool==='pen')showHint(DATA.draft&&DATA.draft.length?'继续画：接着点击地图加点（从中断处继续）':'逐点点击地图画边界');
   if(tool==='hall')showHint('点击村部所在位置');
+  if(tool==='gov')showHint('点击镇政府办公楼所在的位置（先放大地图再点更准）');
   if(tool===null)showHint('');
 }
 
@@ -552,6 +581,10 @@ map.on('click',function(e){
     DATA.hall=[e.lngLat.lng,e.lngLat.lat];save();
     setTool('hall');drawHall();
     showHint('🏛️ 村部已设置！以后点「🏠 回村」直接飞回这里');
+  }else if(tool==='gov'){
+    govData().pos=[Math.round(e.lngLat.lng*1e6)/1e6,Math.round(e.lngLat.lat*1e6)/1e6];save();
+    setTool(null);drawGov();goGov();
+    showHint('✅ 镇政府位置已设置，点图标可打开工作台');
   }else if(!tool){
     // 空白处点击（仅管理员）：弹「在此新增标记」按钮
     if(ROLE!=='admin'||cardId||!e.point||touchBlocked())return;
@@ -673,7 +706,7 @@ function redrawAll(){
   Object.keys(markers).forEach(removeMarker);
   DATA.houses.forEach(drawMarker);
   scalePins();
-  drawRoofs();drawAreas();drawDraft();drawHall();
+  drawRoofs();drawAreas();drawDraft();drawHall();drawGov();
 }
 /* 屋顶 GeoJSON（bbox 矩形 + ring 任意形状多边形） */
 function roofsFC(){
@@ -821,9 +854,50 @@ var hallMk=null;
 function drawHall(){
   if(hallMk){hallMk.remove();hallMk=null;}
   if(!DATA.hall)return;
-  var el=document.createElement('div');el.className='hallmk';el.textContent='🏛️';el.title='村部';
+  var el=document.createElement('div');el.className='hallmk';el.textContent='🏛️';el.title='村部（点一下回到村部）';
+  el.onclick=function(ev){ev.stopPropagation();goHome();};
   hallMk=new maplibregl.Marker({element:el}).setLngLat(DATA.hall).addTo(map);
 }
+/* ============ 镇政府（v3.8） ============
+   数据：DATA.gov = { pos:[lon,lat]（空=初始位置 VILLAGE）, info:{contact,tel,addr}, items:[工作内容] }
+   政府任务 = DATA.tasks 里 src:'gov' 的条目（与村务任务共用一套进度统计、卡片勾选、蓝点绿勾）
+   扩展位：往镇政府图标里加新板块 → GOV_MODULES.push({key:'xx',render:function(){…把 HTML 写进 #gm_xx}}) */
+var GOV_NAME='漂沙井镇人民政府';
+var GOV_CATS=['通知公告','会议安排','材料报送','政策文件','办事指南','其他'];
+var govMk=null;
+function govData(){if(!DATA.gov)DATA.gov={};if(!DATA.gov.items)DATA.gov.items=[];if(!DATA.gov.info)DATA.gov.info={};return DATA.gov;}
+function govPos(){return govData().pos||VILLAGE;} // 没指定过位置 = 初始视角的点（未核实，等用户校准）
+function drawGov(){
+  if(govMk){govMk.remove();govMk=null;}
+  var el=document.createElement('div');el.className='govmk';
+  el.innerHTML='<div class="gi">🏢</div><div class="gl">镇政府</div>';
+  el.title=GOV_NAME+'（点开工作台）';
+  el.onclick=function(ev){ev.stopPropagation();if(el._dragT&&Date.now()-el._dragT<250)return;openGov();};
+  govMk=new maplibregl.Marker({element:el,draggable:true}).setLngLat(govPos()).addTo(map);
+  govMk.on('dragend',function(){ // 拖到实际办公楼上即保存
+    if(ROLE!=='admin'&&ROLE!=='wl'){govMk.setLngLat(govPos());showHint('当前身份无编辑权限');return;}
+    var ll=govMk.getLngLat();
+    govData().pos=[Math.round(ll.lng*1e6)/1e6,Math.round(ll.lat*1e6)/1e6];save();
+    el._dragT=Date.now();
+    showHint('✅ 镇政府位置已更新');
+  });
+}
+/* 前往镇政府：飞到镇政府图标；到达后图标闪三下提示可点开 */
+function goGov(){
+  document.getElementById('govM').classList.remove('open');
+  closeCard();
+  var placed=!!govData().pos;
+  map.flyTo({center:govPos(),zoom:placed?17:16,pitch:0,bearing:0,duration:1400});
+  showHint('🏛️ 已到镇政府'+(placed?'':'（暂用初始位置，不准就拖动图标校准）')+' · 点图标查看工作内容与任务');
+  setTimeout(function(){
+    if(!govMk)return;
+    var gi=govMk.getElement().querySelector('.gi');
+    if(!gi)return;
+    gi.classList.remove('arrive');void gi.offsetWidth;gi.classList.add('arrive');
+    setTimeout(function(){gi.classList.remove('arrive');},1800);
+  },1450);
+}
+document.getElementById('btnGov').onclick=goGov;
 /* 设置村部（从「更多」菜单进入） */
 function moreSet(){
   document.getElementById('moreM').classList.remove('open');
@@ -1238,6 +1312,22 @@ function dl(name,content,type){
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
 }
 function stamp(){var d=new Date();return d.getFullYear()+('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2);}
+/* 备份合并导入公共段：户/区域/村部/任务/镇政府，按 id 去重，只增不覆盖（v3.8 补上任务与镇政府——此前导入备份会把任务丢掉） */
+function mergeData(d){
+  var n={houses:0,tasks:0,gov:0};
+  var ids={};DATA.houses.forEach(function(h){ids[h.id]=1;});
+  d.houses.forEach(function(h){if(!ids[h.id]){DATA.houses.push(h);n.houses++;}});
+  if(d.polys){var pids={};DATA.polys.forEach(function(p){pids[p.id]=1;});d.polys.forEach(function(p){if(!pids[p.id])DATA.polys.push(p);});}
+  if(d.hall&&!DATA.hall)DATA.hall=d.hall;
+  if(d.tasks){var tids={};DATA.tasks.forEach(function(t){tids[t.id]=1;});d.tasks.forEach(function(t){if(!tids[t.id]){DATA.tasks.push(t);n.tasks++;}});}
+  if(d.gov){
+    var g=govData();
+    if(d.gov.pos&&!g.pos){g.pos=d.gov.pos;n.gov++;}
+    ['contact','tel','addr'].forEach(function(k){if(d.gov.info&&d.gov.info[k]&&!g.info[k])g.info[k]=d.gov.info[k];});
+    if(d.gov.items){var gids={};g.items.forEach(function(x){gids[x.id]=1;});d.gov.items.forEach(function(x){if(!gids[x.id]){g.items.push(x);n.gov++;}});}
+  }
+  return n;
+}
 function exportJSON(){
   var pack={v:2,ts:Date.now(),app:'tanyuan',data:DATA,users:getUsers()};
   dl('檀园村务备份_'+stamp()+'.json',JSON.stringify(pack,null,1),'application/json');
@@ -1258,14 +1348,11 @@ function importJSON(inp){
         d.users.vill=(d.users.vill||[]).filter(function(v){return !cur.vill.some(function(x){return x.acc===v.acc;});});
         setUsers({wl:cur.wl.concat(d.users.wl),vill:cur.vill.concat(d.users.vill)});
       }
-      var ids={};DATA.houses.forEach(function(h){ids[h.id]=1;});
-      var n=0;d.houses.forEach(function(h){if(!ids[h.id]){DATA.houses.push(h);n++;}});
-      if(d.polys){var pids={};DATA.polys.forEach(function(p){pids[p.id]=1;});d.polys.forEach(function(p){if(!pids[p.id]){DATA.polys.push(p);}});}
-      if(d.hall&&!DATA.hall)DATA.hall=d.hall;
+      var n=mergeData(d);
       save();redrawAll();refreshLegend();
-      var msg='✅ 导入完成，新增 '+n+' 户';
+      var msg='✅ 导入完成，新增 '+n.houses+' 户'+(n.tasks?('、'+n.tasks+' 项任务'):'')+(n.gov?('、'+n.gov+' 条镇政府工作内容'):'');
       if(d.users)msg+='，账号已恢复';
-      if(!n&&!d.users)msg='未发现新数据（重复的未导入）';
+      if(!n.houses&&!d.users&&!n.tasks&&!n.gov)msg='未发现新数据（重复的未导入）';
       showHint(msg);alert(msg);
       var dm=document.getElementById('dataM');if(dm)dm.style.display='none';
     }catch(e){alert('文件格式不对，导入失败');}
@@ -1281,12 +1368,9 @@ function restoreFromBak(inp){
       var d=JSON.parse(r.result);
       if(!d.houses)throw 0;
       if(d.users){localStorage.setItem('tanyuan_users',JSON.stringify(d.users));idbSet('users',d.users);}
-      var ids={};DATA.houses.forEach(function(h){ids[h.id]=1;});
-      var n=0;d.houses.forEach(function(h){if(!ids[h.id]){DATA.houses.push(h);n++;}});
-      if(d.polys){var pids={};DATA.polys.forEach(function(p){pids[p.id]=1;});d.polys.forEach(function(p){if(!pids[p.id])DATA.polys.push(p);});}
-      if(d.hall&&!DATA.hall)DATA.hall=d.hall;
+      var n=mergeData(d);
       save();redrawAll();refreshLegend();
-      alert('✅ 已恢复 '+n+' 户数据'+(d.users?'和账号':'')+'，请登录');
+      alert('✅ 已恢复 '+n.houses+' 户数据'+(n.tasks?('、'+n.tasks+' 项任务'):'')+(d.users?'和账号':'')+'，请登录');
     }catch(e){alert('备份文件格式不对');}
   };
   r.readAsText(f);inp.value='';
@@ -1308,9 +1392,10 @@ function exportCSV(){
   showHint('花名册已下载，可用Excel打开');
 }
 function clearAll(){
-  if(!confirm('⚠️ 确定清空全部户档和区域数据？此操作不可恢复！\n建议先导出备份。'))return;
+  if(!confirm('⚠️ 确定清空全部户档、区域和任务（含镇政府工作内容）？此操作不可恢复！\n建议先导出备份。镇政府位置保留。'))return;
   if(!confirm('再次确认：真的要清空全部数据？'))return;
-  DATA={houses:[],polys:[],draft:null,hall:null};save();redrawAll();refreshLegend();showHint('已清空');
+  var govKeep=govData().pos,infoKeep=govData().info;
+  DATA={houses:[],polys:[],draft:null,hall:null,tasks:[],gov:{pos:govKeep,info:infoKeep,items:[]}};save();redrawAll();refreshLegend();showHint('已清空');
   document.getElementById('dataM').style.display='none';
 }
 /* 使用说明入口在「更多」菜单 */
@@ -1541,6 +1626,7 @@ function showHint(msg){
 /* ============ 初始渲染 ============ */
 refreshLegend();
 drawHall();
+drawGov();
 /* ============ 登录与权限体系 ============ */
 var ADMIN={acc:'15700782381',pwd:'Luoyoulai123',name:'管理员'};
 var ROLE=null,ME=null;
@@ -1689,26 +1775,28 @@ function openTasks(){
   renderTasks();
   document.getElementById('taskM').classList.add('open');
 }
+/* 单个任务卡片（村务任务面板与镇政府工作台共用：p=该面板的表单前缀） */
+function taskCardHtml(t,p,admin){
+  var dn=taskDone(t),total=taskTotal(),pct=total?Math.round(dn/total*100):0;
+  var due=t.due?('截止 '+t.due):'';
+  var over=t.due&&new Date(t.due+' 23:59:59')<new Date();
+  return '<div class="tk">'+
+    '<div class="tkh"><b>'+(isGovTask(t)?'<span class="gtown">镇</span>':'')+esc(t.title)+'</b><span style="font-size:11px;color:'+(over?'#b91c1c':'#94a3b8')+'">'+due+(over?' · 已截止':'')+'</span></div>'+
+    (t.goal?'<div class="tkg">'+esc(t.goal)+'</div>':'')+
+    '<div class="tkp"><div class="tkpb" style="width:'+pct+'%"></div></div>'+
+    '<div class="tkf"><span style="color:#64748b">全村完成 <b style="color:#047857">'+dn+'</b>/'+total+' 户（'+pct+'%）</span>'+
+    (admin?'<span><button class="btn small" onclick="taskEdit(\''+t.id+'\',\''+p+'\')">✏️</button> <button class="btn small" style="background:#fee2e2;color:#b91c1c" onclick="taskDel(\''+t.id+'\',\''+p+'\')">🗑️</button></span>':'')+'</div>'+
+    (dn?'<div style="font-size:11px;color:#94a3b8;margin-top:4px">已完成：'+doneNames(t)+'</div>':'')+
+    '</div>';
+}
+/* 任务总览：村里发布的 + 镇政府下发的（带「镇」标）都在这里 */
 function renderTasks(){
   var admin=ROLE==='admin';
   var box=document.getElementById('taskList');
   if(!DATA.tasks.length){
     box.innerHTML='<div style="text-align:center;color:#94a3b8;padding:26px 0;font-size:13px">'+(admin?'还没有任务，点下方「➕ 发布任务」创建':'暂无村务任务')+'</div>';
   }else{
-    var total=taskTotal();
-    box.innerHTML=DATA.tasks.map(function(t){
-      var dn=taskDone(t),pct=total?Math.round(dn/total*100):0;
-      var due=t.due?('截止 '+t.due):'';
-      var over=t.due&&new Date(t.due+' 23:59:59')<new Date();
-      return '<div class="tk">'+
-        '<div class="tkh"><b>'+esc(t.title)+'</b><span style="font-size:11px;color:'+(over?'#b91c1c':'#94a3b8')+'">'+due+(over?' · 已截止':'')+'</span></div>'+
-        (t.goal?'<div class="tkg">'+esc(t.goal)+'</div>':'')+
-        '<div class="tkp"><div class="tkpb" style="width:'+pct+'%"></div></div>'+
-        '<div class="tkf"><span style="color:#64748b">全村完成 <b style="color:#047857">'+dn+'</b>/'+total+' 户（'+pct+'%）</span>'+
-        (admin?'<span><button class="btn small" onclick="taskEdit(\''+t.id+'\')">✏️</button> <button class="btn small" style="background:#fee2e2;color:#b91c1c" onclick="taskDel(\''+t.id+'\')">🗑️</button></span>':'')+'</div>'+
-        (dn?'<div style="font-size:11px;color:#94a3b8;margin-top:4px">已完成：'+doneNames(t)+'</div>':'')+
-        '</div>';
-    }).join('');
+    box.innerHTML=DATA.tasks.map(function(t){return taskCardHtml(t,'tf',admin);}).join('');
   }
   document.getElementById('taskAdd').style.display=admin?'inline-flex':'none';
 }
@@ -1716,41 +1804,64 @@ function doneNames(t){
   var ns=[];DATA.houses.forEach(function(h){if(t.done&&t.done[h.id])ns.push(h.owner||h.no||'未登记');});
   return ns.slice(0,8).join('、')+(ns.length>8?' 等'+ns.length+'户':'');
 }
-function taskNew(){
-  document.getElementById('taskForm').style.display='block';
-  document.getElementById('tf_id').value='';
-  document.getElementById('tf_title').value='';
-  document.getElementById('tf_goal').value='';
-  document.getElementById('tf_due').value='';
-  document.getElementById('tf_title').focus();
+/* 任务表单（村务任务面板与镇政府工作台共用：p=控件前缀 tf/gf，src=发布方 village/gov） */
+function taskFormHtml(p){
+  return '<div style="font-size:13px;font-weight:700;margin-bottom:8px" id="'+p+'_t">➕ 发布任务</div>'+
+    '<input type="hidden" id="'+p+'_id"><input type="hidden" id="'+p+'_src">'+
+    '<input type="text" id="'+p+'_title" placeholder="任务名称（如：二轮土地延包）" style="margin-bottom:8px">'+
+    '<textarea id="'+p+'_goal" placeholder="任务目标/要求（村民能看到）" style="margin-bottom:8px"></textarea>'+
+    '<label class="fl">截止时间</label>'+
+    '<input type="date" id="'+p+'_due" style="margin-bottom:10px">'+
+    '<div style="display:flex;gap:8px"><button class="btn pri" onclick="taskSave(\''+p+'\')">💾 发布</button><button class="btn" onclick="taskFormHide(\''+p+'\')">取消</button></div>';
 }
-function taskEdit(id){
-  var t=DATA.tasks.filter(function(x){return x.id===id;})[0];if(!t)return;
-  document.getElementById('taskForm').style.display='block';
-  document.getElementById('tf_id').value=t.id;
-  document.getElementById('tf_title').value=t.title;
-  document.getElementById('tf_goal').value=t.goal||'';
-  document.getElementById('tf_due').value=t.due||'';
+function taskFormShow(p,src,title){
+  var f=document.getElementById(p+'form');if(!f)return;
+  f.innerHTML=taskFormHtml(p);
+  document.getElementById(p+'_src').value=src;
+  document.getElementById(p+'_t').textContent=title;
+  f.style.display='block';
 }
-function taskSave(){
-  var id=document.getElementById('tf_id').value;
-  var title=document.getElementById('tf_title').value.trim();
+function taskFormHide(p){var f=document.getElementById(p+'form');if(f)f.style.display='none';}
+function findTask(id){for(var i=0;i<DATA.tasks.length;i++)if(DATA.tasks[i].id===id)return DATA.tasks[i];return null;}
+function isGovTask(t){return !!t&&t.src==='gov';}
+function taskNew(p,src){
+  if(ROLE!=='admin'){showHint('当前身份无发布权限');return;}
+  taskFormShow(p,src==='gov'?'gov':'village',src==='gov'?'➕ 发布政府任务（镇政府下发）':'➕ 发布任务');
+  document.getElementById(p+'_title').focus();
+}
+function taskEdit(id,p){
+  if(ROLE!=='admin')return;
+  var t=findTask(id);if(!t)return;
+  taskFormShow(p,isGovTask(t)?'gov':'village',isGovTask(t)?'✏️ 编辑政府任务':'✏️ 编辑任务');
+  document.getElementById(p+'_id').value=t.id;
+  document.getElementById(p+'_title').value=t.title;
+  document.getElementById(p+'_goal').value=t.goal||'';
+  document.getElementById(p+'_due').value=t.due||'';
+}
+/* 发布/编辑保存：p=表单前缀；政府任务带 src:'gov'，卡片勾选与蓝点绿勾逻辑共用 */
+function taskSave(p){
+  if(ROLE!=='admin'){showHint('当前身份无发布权限');return;}
+  var t=findTask(document.getElementById(p+'_id').value);
+  var src=document.getElementById(p+'_src').value==='gov'?'gov':'village';
+  var title=document.getElementById(p+'_title').value.trim();
   if(!title){showHint('请填写任务名称');return;}
-  var goal=document.getElementById('tf_goal').value.trim();
-  var due=document.getElementById('tf_due').value;
-  if(id){
-    DATA.tasks.forEach(function(t){if(t.id===id){t.title=title;t.goal=goal;t.due=due;}});
-  }else{
-    DATA.tasks.push({id:uid(),title:title,goal:goal,due:due,ts:Date.now(),done:{}});
+  var goal=document.getElementById(p+'_goal').value.trim();
+  var due=document.getElementById(p+'_due').value;
+  if(t){t.title=title;t.goal=goal;t.due=due;}
+  else{
+    t={id:uid(),title:title,goal:goal,due:due,ts:Date.now(),done:{}};
+    if(src==='gov')t.src='gov';
+    DATA.tasks.push(t);
   }
-  save();renderTasks();document.getElementById('taskForm').style.display='none';
-  showHint('✅ 任务已发布，村民可在自家卡片里勾选完成');
+  save();renderTasks();renderGovMod('tasks');taskFormHide(p);
+  showHint(src==='gov'?'✅ 政府任务已发布，村民可在自家卡片里勾选完成':'✅ 任务已发布，村民可在自家卡片里勾选完成');
 }
-function taskDel(id){
-  var t=DATA.tasks.filter(function(x){return x.id===id;})[0];if(!t)return;
+function taskDel(id,p){
+  var t=findTask(id);if(!t)return;
+  if(ROLE!=='admin'){showHint('当前身份无删除权限');return;}
   if(!confirm('删除任务「'+t.title+'」？已勾选的完成记录会一并删除'))return;
   DATA.tasks=DATA.tasks.filter(function(x){return x.id!==id;});
-  save();renderTasks();redrawAll();
+  save();renderTasks();renderGovMod('tasks');taskFormHide(p||'tf');redrawAll();
   showHint('任务已删除');
 }
 /* 卡片里勾选任务完成：管理员/白名单可勾任何户，村民只能勾自己家 */
@@ -1762,8 +1873,163 @@ function taskToggle(tid,hid,on){
   if(on)t.done[hid]=Date.now();else delete t.done[hid];
   save();
   var h=findH(hid);if(h)refreshTicks(h);
+  renderGovMod('tasks'); // 工作台若开着，同步刷新进度
   if(cardId===hid)openCard(hid); // 刷新卡片勾选状态
 }
+/* ============ 镇政府工作台 ============ */
+/* 扩展位：往镇政府图标里加新板块 → GOV_MODULES.push({key:'xx',render:function(){…把本板块 HTML 写进 #gm_xx}})
+   每个板块只重绘自己的容器（renderGovMod），互不冲掉别处未保存的输入 */
+function renderGov(){
+  var p=document.getElementById('govPanel');
+  p.innerHTML='<h3 style="margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:16px">🏛️ 镇政府工作台</span><button class="btn small" onclick="closeGov()">关闭</button></h3>'+
+    '<div style="font-size:12px;color:#64748b">'+esc(GOV_NAME)+'</div>'+
+    GOV_MODULES.map(function(m){return '<div class="gmod" id="gm_'+m.key+'"></div>';}).join('');
+  for(var i=0;i<GOV_MODULES.length;i++)GOV_MODULES[i].render();
+}
+function renderGovMod(key){
+  var el=document.getElementById('gm_'+key);
+  if(!el)return;
+  for(var i=0;i<GOV_MODULES.length;i++)if(GOV_MODULES[i].key===key)GOV_MODULES[i].render();
+}
+function openGov(){
+  closeCard();
+  ['moreM','taskM','uM'].forEach(function(id){document.getElementById(id).classList.remove('open');});
+  wiOpen=false;wiId=null;
+  renderGov();
+  document.getElementById('govM').classList.add('open');
+}
+function closeGov(){document.getElementById('govM').classList.remove('open');}
+/* 板块① 政府信息（管理员填：联系人/电话/地址；所有角色可看） */
+function govInfoRow(k,v){return '<div class="girow"><span class="k">'+k+'</span><span style="flex:1;min-width:0;word-break:break-all">'+v+'</span></div>';}
+function renderGovInfo(){
+  var el=document.getElementById('gm_info');if(!el)return;
+  var admin=ROLE==='admin',g=govData(),inf=g.info;
+  var h='<h4>📞 联系方式</h4>';
+  if(admin){
+    h+='<div class="frow"><div><label class="fl">联系人</label><input type="text" id="gi_contact" value="'+esc(inf.contact||'')+'" placeholder="对接的镇干部"></div>'+
+      '<div><label class="fl">联系电话</label><input type="tel" id="gi_tel" value="'+esc(inf.tel||'')+'"></div></div>'+
+      '<div class="frow"><div><label class="fl">地址 / 备注</label><input type="text" id="gi_addr" value="'+esc(inf.addr||'')+'" placeholder="如：漂沙井镇××路×号"></div>'+
+      '<div style="align-self:end"><button class="btn small pri" onclick="govInfoSave()">💾 保存</button></div></div>'+
+      '<div style="margin-top:4px"><button class="btn small" onclick="govSetPos()">📍 在地图上点一下，重新指定镇政府位置</button></div>';
+  }else{
+    var rows='';
+    if(inf.contact)rows+=govInfoRow('联系人',esc(inf.contact));
+    if(inf.tel)rows+=govInfoRow('联系电话','<a href="tel:'+esc(inf.tel)+'">'+esc(inf.tel)+'</a>');
+    if(inf.addr)rows+=govInfoRow('地址 / 备注',esc(inf.addr));
+    h+=rows||'<div class="gempty">管理员暂未填写联系信息</div>';
+  }
+  h+='<div class="gnote">📍 地图上的「🏢 镇政府」图标'+(g.pos?'':'目前用的是初始视角的位置（未核实），')+(admin?'——不准就拖动图标到办公楼上，或点上方按钮在地图上重新指定，自动保存。':'由管理员校准位置。')+'</div>';
+  el.innerHTML=h;
+}
+function govInfoSave(){
+  if(ROLE!=='admin'){showHint('当前身份无编辑权限');return;}
+  var inf=govData().info;
+  inf.contact=document.getElementById('gi_contact').value.trim();
+  inf.tel=document.getElementById('gi_tel').value.trim();
+  inf.addr=document.getElementById('gi_addr').value.trim();
+  save();renderGovInfo();showHint('✅ 政府信息已保存');
+}
+/* 管理员：点地图指定镇政府位置（离得远时比拖图标省事；微调直接拖图标） */
+function govSetPos(){
+  if(ROLE!=='admin'){showHint('当前身份无此权限');return;}
+  closeGov();
+  setTool('gov');
+}
+/* 板块② 工作内容：通知/会议/材料/政策等通用条目（可勾办结、可设村民可见；默认仅干部可见） */
+var wiOpen=false,wiId=null;
+function workItemForm(it){
+  it=it||{};
+  var cat=it.cat||GOV_CATS[0];
+  return '<div style="background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">'+
+    '<input type="hidden" id="wi_id" value="'+esc(it.id||'')+'">'+
+    '<div class="fl" style="margin-bottom:5px">类别</div><div class="chips" id="wi_cats" style="margin-bottom:8px">'+GOV_CATS.map(function(c){return '<span class="chip'+(c===cat?' on':'')+'" onclick="wiPick(this)">'+c+'</span>';}).join('')+'</div>'+
+    '<input type="text" id="wi_title" placeholder="标题（如：关于开展××工作的通知）" style="margin-bottom:8px" value="'+esc(it.title||'')+'">'+
+    '<textarea id="wi_body" placeholder="内容（时间、地点、要求、需带的材料等）" style="margin-bottom:8px">'+esc(it.body||'')+'</textarea>'+
+    '<div class="frow"><div><label class="fl">日期</label><input type="date" id="wi_date" value="'+esc(it.date||'')+'"></div>'+
+    '<div><label class="fl">可见范围</label><select id="wi_pub"><option value="0"'+(it.pub?'':' selected')+'>仅干部可见</option><option value="1"'+(it.pub?' selected':'')+'>村民也可见</option></select></div></div>'+
+    '<div style="display:flex;gap:8px"><button class="btn pri" onclick="wiSave()">💾 保存</button><button class="btn" onclick="wiCancel()">取消</button></div></div>';
+}
+function wiPick(elm){
+  var cs=elm.parentNode.querySelectorAll('.chip');
+  for(var i=0;i<cs.length;i++)cs[i].classList.remove('on');
+  elm.classList.add('on');
+}
+function workItemHtml(it,admin){
+  var ops='';
+  if(admin){
+    ops='<button class="btn small" onclick="wiDone(\''+it.id+'\')">'+(it.done?'↩ 重开':'✅ 办结')+'</button> <button class="btn small" onclick="wiEdit(\''+it.id+'\')">✏️</button> <button class="btn small" style="background:#fee2e2;color:#b91c1c" onclick="wiDel(\''+it.id+'\')">🗑️</button>';
+  }else if(it.done)ops='<span class="wok">✓ 已办结</span>';
+  return '<div class="wi'+(it.done?' done':'')+'">'+
+    '<div class="wih"><span class="wcat">'+esc(it.cat||'其他')+'</span><b>'+esc(it.title)+'</b></div>'+
+    (it.body?'<div class="wib">'+esc(it.body)+'</div>':'')+
+    '<div class="wif"><span>'+esc(it.date||'')+(it.pub?' · <span style="color:#047857">村民可见</span>':'')+'</span><span class="ops">'+ops+'</span></div>'+
+    '</div>';
+}
+function renderGovItems(){
+  var el=document.getElementById('gm_items');if(!el)return;
+  var admin=ROLE==='admin';
+  var items=govData().items.slice().sort(function(a,b){var x=a.date||'',y=b.date||'';if(y!==x)return y>x?1:-1;return (b.ts||0)-(a.ts||0);});
+  if(!admin)items=items.filter(function(x){return x.pub;});
+  var editing=wiId?items.filter(function(x){return x.id===wiId;})[0]||null:null;
+  el.innerHTML='<h4>📁 工作内容<small>通知 · 会议 · 材料 · 政策</small></h4>'+
+    (admin&&wiOpen?workItemForm(editing):'')+
+    (items.length?items.map(function(x){return workItemHtml(x,admin);}).join(''):'<div class="gempty">暂无工作内容'+(admin?'，点下方「➕ 添加工作内容」':'')+'</div>')+
+    (admin&&!wiOpen?'<button class="btn small" onclick="wiNew()">➕ 添加工作内容</button>':'');
+}
+function wiNew(){
+  if(ROLE!=='admin')return;
+  wiOpen=true;wiId=null;renderGovMod('items');document.getElementById('wi_title').focus();
+}
+function wiEdit(id){
+  if(ROLE!=='admin')return;
+  var it=govData().items.filter(function(x){return x.id===id;})[0];
+  if(!it)return;
+  wiOpen=true;wiId=id;renderGovMod('items');
+}
+function wiCancel(){wiOpen=false;wiId=null;renderGovMod('items');}
+function wiSave(){
+  if(ROLE!=='admin'){showHint('当前身份无编辑权限');return;}
+  var title=document.getElementById('wi_title').value.trim();
+  if(!title){showHint('请填写标题');return;}
+  var on=document.querySelector('#wi_cats .chip.on');
+  var items=govData().items;
+  var id=document.getElementById('wi_id').value,old=null,idx=-1;
+  for(var i=0;i<items.length;i++)if(items[i].id===id){old=items[i];idx=i;}
+  var it={id:id||uid(),cat:on?on.textContent:GOV_CATS[0],title:title,body:document.getElementById('wi_body').value.trim(),
+    date:document.getElementById('wi_date').value,pub:document.getElementById('wi_pub').value==='1'?1:0,
+    done:old?old.done:0,ts:old?old.ts:Date.now()};
+  if(idx>=0)items[idx]=it;else items.push(it);
+  save();wiOpen=false;wiId=null;renderGovMod('items');showHint('✅ 工作内容已保存');
+}
+function wiDone(id){
+  if(ROLE!=='admin'){showHint('当前身份无编辑权限');return;}
+  var items=govData().items;
+  for(var i=0;i<items.length;i++)if(items[i].id===id)items[i].done=items[i].done?0:1;
+  save();renderGovMod('items');
+}
+function wiDel(id){
+  if(ROLE!=='admin'){showHint('当前身份无编辑权限');return;}
+  var it=govData().items.filter(function(x){return x.id===id;})[0];
+  if(!it||!confirm('删除工作内容「'+it.title+'」？'))return;
+  govData().items=govData().items.filter(function(x){return x.id!==id;});
+  save();if(wiId===id){wiOpen=false;wiId=null;}renderGovMod('items');
+}
+/* 板块③ 政府任务：镇政府下发、按户落实；与村务任务同一套进度/勾选（DATA.tasks 里 src:'gov'） */
+function renderGovTasks(){
+  var el=document.getElementById('gm_tasks');if(!el)return;
+  var admin=ROLE==='admin';
+  var ts=DATA.tasks.filter(function(t){return t.src==='gov';});
+  el.innerHTML='<h4>📢 政府任务<small>镇政府下发 · 按户落实</small></h4>'+
+    '<div id="gfform" style="display:none;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px"></div>'+
+    (ts.length?ts.map(function(t){return taskCardHtml(t,'gf',admin);}).join(''):'<div class="gempty">暂无政府任务'+(admin?'，点下方「➕ 发布政府任务」记录镇政府下发的工作':'')+'</div>')+
+    (admin?'<button class="btn small" onclick="taskNew(\'gf\',\'gov\')">➕ 发布政府任务</button>':'')+
+    '<div class="gnote">村民在自家卡片里勾选完成，蓝点下同样显示完成勾；全部任务的进度在「⋯ → 📋 村务任务」。</div>';
+}
+var GOV_MODULES=[
+  {key:'info',render:renderGovInfo},
+  {key:'items',render:renderGovItems},
+  {key:'tasks',render:renderGovTasks}
+];
 /* ============ 简略卡片 ============ */
 var cardId=null,cardAt=0;
 /* 脱敏：只露首尾 */
@@ -1806,11 +2072,11 @@ function openCard(id){
       var on=t.done&&t.done[h.id];
       var due=t.due?(' · 截止'+t.due.slice(5).replace('-','/')):'';
       if(canCheck){
-        return '<label class="trow'+(on?' on':'')+'"><input type="checkbox"'+(on?' checked':'')+' onchange="taskToggle(\''+t.id+'\',\''+h.id+'\',this.checked)"><span class="tck"></span><span class="ttxt">'+esc(t.title)+'<small>'+due+'</small></span></label>';
+        return '<label class="trow'+(on?' on':'')+'"><input type="checkbox"'+(on?' checked':'')+' onchange="taskToggle(\''+t.id+'\',\''+h.id+'\',this.checked)"><span class="tck"></span><span class="ttxt">'+(isGovTask(t)?'<span class="gtown">镇</span>':'')+esc(t.title)+'<small>'+due+'</small></span></label>';
       }
-      return '<div class="trow ro'+(on?' on':'')+'"><span class="tck"></span><span class="ttxt">'+esc(t.title)+'<small>'+due+'</small></span></div>';
+      return '<div class="trow ro'+(on?' on':'')+'"><span class="tck"></span><span class="ttxt">'+(isGovTask(t)?'<span class="gtown">镇</span>':'')+esc(t.title)+'<small>'+due+'</small></span></div>';
     }).join('');
-    taskHtml='<div class="taskBox"><div class="tbh">📋 村务任务</div>'+trows+'</div>';
+    taskHtml='<div class="taskBox"><div class="tbh">📋 任务'+(DATA.tasks.some(isGovTask)?'<span style="font-weight:400;color:#b91c1c;font-size:11px;margin-left:6px">「镇」=镇政府下发</span>':'')+'</div>'+trows+'</div>';
   }
   document.getElementById('card').innerHTML=
     '<div class="chead"><b>🏠 '+(h.owner||'未登记户')+(h.group?'<span style="font-size:12px;color:#64748b;font-weight:400"> · '+esc(h.group)+'</span>':'')+(self?'<span style="font-size:11px;color:#047857;font-weight:700;background:#d1fae5;border-radius:6px;padding:1px 6px;margin-left:6px">我家</span>':'')+'</b><button class="cx" onclick="closeCard()">✕</button></div>'+
@@ -1886,7 +2152,7 @@ map.on('click',function(){if(cardId&&Date.now()-cardAt>350)closeCard();});
 })();
 
 if(window.innerWidth<=600&&document.getElementById('legend')){toggleLegend();} // 手机端图例默认折叠
-window.__VER='v3.7.1';
+window.__VER='v3.8';
 </script>
 </body>
 </html>
