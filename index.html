@@ -104,14 +104,7 @@ table.st{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 table.st th,table.st td{border:1px solid var(--line);padding:6px 8px;text-align:left}
 table.st th{background:#f1f5f9}
 /* ===== 标记样式 ===== */
-/* ===== 小蓝点标记（统一蓝色，内显姓氏首字，下方挂任务完成勾） ===== */
-/* 关键：Marker 用 center 锚点 + 缩放原点在圆心 → 任何缩放级别圆心都精确钉在坐标点上，零漂移 */
-.drop{width:24px;height:24px;position:relative;cursor:grab;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-.drop:active{cursor:grabbing}
-.pinS{width:24px;height:24px;transform-origin:50% 50%;position:relative}
-.drop .dot{width:22px;height:22px;margin:1px;box-sizing:border-box;border-radius:50%;background:linear-gradient(160deg,#3b82f6,#1d4ed8);border:2px solid #fff;box-shadow:0 0 0 1px rgba(37,99,235,.4),0 1px 4px rgba(0,0,0,.3);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.drop .ticks{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:flex;gap:1px;pointer-events:none;margin-top:-2px}
-.drop .tick{width:13px;height:13px;border-radius:50%;background:#10b981;color:#fff;font-size:9px;line-height:11px;text-align:center;border:1.5px solid #fff;font-weight:800;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+/* 居民圆点自 v3.9 起由地图图层绘制（见 ensureIcons），不再使用浮层样式 */
 /* 卡片任务框 */
 .taskBox{margin:4px 0 2px;border-top:1px dashed var(--line);padding-top:8px}
 .tbh{font-size:12px;font-weight:700;color:#334155;margin-bottom:6px}
@@ -312,7 +305,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v3.8.1 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v3.9 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -511,6 +504,11 @@ map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-righ
 map.addControl(new maplibregl.ScaleControl({maxWidth:100}),'bottom-right');
 function emptyFC(){return {type:'FeatureCollection',features:[]};}
 map.on('load',function(){
+  // 居民点（v3.9 起改为地图图层：圆点画在地图画布里，随经纬度与卫星图一起动，不漂移）
+  map.addSource('houses',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  var fExpr=['interpolate',['exponential',1.414],['zoom'],14.66,.45,16.5,1,18.26,1.3]; // 与原 pinFactor 相同：缩到最小 0.45 倍后不再变小
+  map.addLayer({id:'houses-dot',type:'symbol',source:'houses',layout:{'icon-image':['image',['concat','h_',['get','txt']]],'icon-size':fExpr,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'}});
+  map.addLayer({id:'houses-tick',type:'symbol',source:'houses',filter:['>',['get','ticks'],0],layout:{'icon-image':['image',['concat','tk_',['min',['get','ticks'],5]]],'icon-size':fExpr,'icon-offset':[0,18.5],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'}});
   // 屋顶框图层
   map.addSource('roofs',{type:'geojson',data:roofsFC()});
   var kcolor=['match',['get','k'],'jc','#ef4444','tp','#f59e0b','db','#3b82f6','bz','#10b981','#2563eb'];
@@ -589,7 +587,7 @@ map.on('click',function(e){
     // 空白处点击（仅管理员）：弹「在此新增标记」按钮
     if(ROLE!=='admin'||cardId||!e.point||touchBlocked())return;
     var feats=null;
-    try{feats=map.queryRenderedFeatures(e.point,{layers:['roofs-f','areas-f']});}catch(ex){}
+    try{feats=map.queryRenderedFeatures(e.point,{layers:['roofs-f','areas-f','houses-dot','houses-tick']});}catch(ex){}
     if(feats&&feats.length)return; // 点在屋顶框/区域上：交给它们自己的弹窗
     addAt=e.lngLat;
     var b=document.getElementById('addBtn');
@@ -625,9 +623,12 @@ document.getElementById('addBtn').onclick=function(ev){
   openDrawer(h.id,true);
 };
 
-/* ============ 打点标记（图钉） ============ */
+/* ============ 居民标记（图钉） ============ */
+/* v3.9：居民圆点改为地图图层，直接画在地图画布里（与卫星图同一坐标系）。
+   此前是浮在地图上的网页元素，iPhone 上缩放时两者不同步，出现漂移。
+   屋顶多边形/屋顶框的编号标签仍用浮层（它们不缩放）。 */
 var markers={};
-function pinClass(h){
+function pinClass(h){ // 屋顶/区域按家庭类型着色
   if(h.tags&&h.tags.indexOf('jiance')>=0)return 'jc';
   if(h.tags&&h.tags.indexOf('tuopin')>=0)return 'tp';
   if(h.tags&&h.tags.indexOf('dibao')>=0)return 'db';
@@ -635,77 +636,128 @@ function pinClass(h){
   if(h.biz&&h.biz.type&&h.biz.type!=='none')return 'bz';
   return '';
 }
-function pinIcon(h){return '';}
 function drawMarker(h){
+  if(h.ring||h.bbox){drawRoofLabel(h);return;}
+  ensureIcons(h);refreshHouses();
+}
+function drawRoofLabel(h){
   removeMarker(h.id);
-  if(h.ring){ // 多边形屋顶：小圆编号标签在中心（拖动=整体平移屋顶）
-    var el=document.createElement('div');
-    el.className='nolab'+(h.no?'':' empty');
-    el.textContent=h.no||'';
-    el.title=(h.no?'编号'+h.no+' · ':'')+(h.owner||h.label||'未命名');
-    el.onclick=function(ev){ev.stopPropagation();openCard(h.id);};
-    var mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat([h.lon,h.lat]).addTo(map);
-    mk.on('dragend',function(){
-      var ll=mk.getLngLat();
-      var dx=ll.lng-h.lon,dy=ll.lat-h.lat;
-      h.ring=h.ring.map(function(p){return [p[0]+dx,p[1]+dy];});
-      h.lon=ll.lng;h.lat=ll.lat;
-      save();drawRoofs();
-    });
-    markers[h.id]=mk;
-    return;
-  }
-  if(h.bbox){ // 屋顶框：小圆编号标签（可拖动调整位置）
-    var el=document.createElement('div');
-    el.className='nolab'+(h.no?'':' empty');
-    el.textContent=h.no||'';
-    el.title=(h.no?'编号'+h.no+' · ':'')+(h.owner||h.label||'未命名');
-    el.onclick=function(ev){ev.stopPropagation();openCard(h.id);};
-    var cx=(h.bbox[0]+h.bbox[2])/2,cy=(h.bbox[1]+h.bbox[3])/2;
-    var mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat([cx,cy]).addTo(map);
-    mk.on('dragend',function(){
-      var ll=mk.getLngLat();
-      var w=h.bbox[2]-h.bbox[0],ht=h.bbox[3]-h.bbox[1];
-      h.bbox=[ll.lng-w/2,ll.lat-ht/2,ll.lng+w/2,ll.lat+ht/2];
-      save();drawRoofs();
-    });
-    markers[h.id]=mk;
-    return;
-  }
   var el=document.createElement('div');
-  el.className='drop';
-  var txt=h.owner?h.owner.slice(0,1):'';
-  if(!txt&&h.no){var nm=String(h.no).match(/[0-9A-Za-z]+$/);txt=nm?nm[0].slice(-2):String(h.no).slice(0,2);} // 取编号尾段（序号）便于区分批次
-  el.innerHTML='<div class="pinS"><div class="dot">'+esc(txt)+'</div>'+tickHtml(h)+'</div>';
-  el.title=(h.no?'编号'+h.no+' · ':'')+(h.owner||h.label||'未命名')+(h.biz&&h.biz.type!=='none'?' · '+(h.biz.name||'经营主体'):'');
-  el.onclick=function(ev){ev.stopPropagation();if(el._dragT&&Date.now()-el._dragT<250)return;openCard(h.id);};
-  var mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat([h.lon,h.lat]).addTo(map); // 默认 center 锚点：圆心=坐标点
-  mk.on('dragend',function(){ // 拖到对应房屋后自动保存
-    if(ROLE!=='admin'&&ROLE!=='wl'){mk.setLngLat([h.lon,h.lat]);showHint('当前身份无编辑权限');return;}
+  el.className='nolab'+(h.no?'':' empty');
+  el.textContent=h.no||'';
+  el.title=(h.no?'编号'+h.no+' · ':'')+(h.owner||h.label||'未命名');
+  el.onclick=function(ev){ev.stopPropagation();openCard(h.id);};
+  var pos;
+  if(h.ring){pos=[h.lon,h.lat];}
+  else{pos=[(h.bbox[0]+h.bbox[2])/2,(h.bbox[1]+h.bbox[3])/2];}
+  var mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat(pos).addTo(map);
+  mk.on('dragend',function(){ // 拖动编号标签 = 整体平移屋顶
     var ll=mk.getLngLat();
-    h.lon=ll.lng;h.lat=ll.lat;save();
-    el._dragT=Date.now();
+    if(h.ring){var dx=ll.lng-h.lon,dy=ll.lat-h.lat;h.ring=h.ring.map(function(p){return [p[0]+dx,p[1]+dy];});h.lon=ll.lng;h.lat=ll.lat;}
+    else{var w=h.bbox[2]-h.bbox[0],ht=h.bbox[3]-h.bbox[1];h.bbox=[ll.lng-w/2,ll.lat-ht/2,ll.lng+w/2,ll.lat+ht/2];h.lon=ll.lng;h.lat=ll.lat;}
+    save();drawRoofs();
   });
-  var inner=el.firstElementChild;
-  if(inner)inner.style.transform='scale('+pinFactor().toFixed(3)+')';
   markers[h.id]=mk;
 }
-function removeMarker(id){if(markers[id]){markers[id].remove();delete markers[id];}}
-/* 标记随地图缩放等比例缩放：放大略增大、缩小到1公里视野时收在最小尺寸仍清晰可见 */
-function pinFactor(){
-  var z=map.getZoom();
-  return Math.max(.45,Math.min(1.3,Math.pow(2,(z-16.5)*.5)));
+function removeMarker(id){if(markers[id]){markers[id].remove();delete markers[id];}else refreshHouses();}
+function housesFC(){
+  return {type:'FeatureCollection',features:DATA.houses.filter(function(h){return !h.ring&&!h.bbox;}).map(function(h){
+    return {type:'Feature',geometry:{type:'Point',coordinates:[h.lon,h.lat]},properties:{id:h.id,txt:houseTxt(h),ticks:houseTicks(h)}};
+  })};
 }
-function scalePins(){
-  var f='scale('+pinFactor().toFixed(3)+')';
-  var els=document.querySelectorAll('.drop');
-  for(var i=0;i<els.length;i++){var c=els[i].firstElementChild;if(c)c.style.transform=f;}
+function houseTxt(h){
+  var txt=h.owner?h.owner.slice(0,1):'';
+  if(!txt&&h.no){var nm=String(h.no).match(/[0-9A-Za-z]+$/);txt=nm?nm[0].slice(-2):String(h.no).slice(0,2);} // 取编号尾段（序号）便于区分批次
+  return txt;
 }
-map.on('zoom',scalePins);
+function houseTicks(h){return DATA.tasks.filter(function(t){return t.done&&t.done[h.id];}).length;}
+function refreshHouses(){
+  var s=map.getSource('houses');if(!s)return;
+  DATA.houses.forEach(function(h){if(!h.ring&&!h.bbox)ensureIcons(h);}); // 每户的姓氏图标都要有（有缓存，不重复绘制）
+  s.setData(housesFC());
+}
+/* 圆点/任务勾图像：由本机浏览器现场绘制（中文姓氏不依赖任何在线字体服务），3 倍分辨率保证放大清晰 */
+var iconCache={};
+function canvasIcon(key,w,h,draw){
+  if(iconCache[key]||!map.hasImage||map.hasImage(key)){iconCache[key]=1;return;}
+  var pr=3,c=document.createElement('canvas');c.width=w*pr;c.height=h*pr;
+  var x=c.getContext('2d');x.scale(pr,pr);draw(x,w,h);
+  map.addImage(key,x.getImageData(0,0,c.width,c.height),{pixelRatio:pr});iconCache[key]=1;
+}
+function ensureIcons(h){
+  var txt=houseTxt(h);
+  canvasIcon('h_'+txt,24,24,function(x,w,h){
+    var cx=w/2,cy=h/2,r=11;
+    x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=3;x.shadowOffsetY=1.5;
+    x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+    x.shadowColor='transparent';
+    var g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#3b82f6');g.addColorStop(1,'#1d4ed8');
+    x.fillStyle=g;x.beginPath();x.arc(cx,cy,r-2,0,7);x.fill();
+    if(txt){x.fillStyle='#fff';x.font='700 11px -apple-system,"PingFang SC","Helvetica Neue",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,cx,cy+.5);}
+  });
+  [1,2,3,4,5].forEach(function(n){
+    var cnt=Math.min(n,4),w=cnt*14+(n>4?12:0),h=14;
+    canvasIcon('tk_'+n,w,h,function(x){
+      for(var i=0;i<cnt;i++){
+        var cx=7+i*14,cy=7;
+        x.shadowColor='rgba(0,0,0,.3)';x.shadowBlur=2;x.shadowOffsetY=1;
+        x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,6.5,0,7);x.fill();
+        x.shadowColor='transparent';
+        x.fillStyle='#10b981';x.beginPath();x.arc(cx,cy,5,0,7);x.fill();
+        x.fillStyle='#fff';x.font='800 9px -apple-system,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('✓',cx,cy+.5);
+      }
+      if(n>4){x.fillStyle='#64748b';x.font='800 9px -apple-system,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('+'+(n-4),cnt*14+5,7.5);}
+    });
+  });
+}
+/* 拖动圆点：直接在地图上拖（管理员/白名单），村民拖动会弹回 */
+var dragH=null,lastDragT=0;
+function hsDown(e){
+  if(tool||!e.features||!e.features.length)return;
+  e.preventDefault();
+  dragH={id:e.features[0].properties.id,moved:false,sx:e.point.x,sy:e.point.y};
+  var h=findH(dragH.id);if(h){dragH.lon=h.lon;dragH.lat=h.lat;}
+  map.dragPan.disable();
+}
+function hsMove(e){
+  if(!dragH||!e.point)return;
+  var dx=e.point.x-dragH.sx,dy=e.point.y-dragH.sy;
+  if(dx*dx+dy*dy>25)dragH.moved=true;
+  if(!dragH.moved)return;
+  var h=findH(dragH.id);if(!h)return;
+  var ll=map.unproject(e.point);h.lon=ll.lng;h.lat=ll.lat;
+  refreshHouses();
+}
+function hsUp(){
+  if(!dragH)return;
+  map.dragPan.enable();
+  var h=findH(dragH.id);
+  if(dragH.moved&&h){
+    if(ROLE!=='admin'&&ROLE!=='wl'){h.lon=dragH.lon;h.lat=dragH.lat;refreshHouses();showHint('当前身份无编辑权限');}
+    else{
+      save();
+      var c=document.getElementById('f_coord');if(c&&editing&&editing.id===h.id)c.value=h.lon.toFixed(6)+', '+h.lat.toFixed(6);
+    }
+    lastDragT=Date.now();
+  }
+  dragH=null;
+}
+function hsClick(e){
+  if(!e.features||!e.features.length)return;
+  if((dragH&&dragH.moved)||Date.now()-lastDragT<300)return;
+  openCard(e.features[0].properties.id);
+}
+map.on('mousedown','houses-dot',hsDown);
+map.on('touchstart','houses-dot',hsDown);
+map.on('mousemove',hsMove);
+map.on('touchmove',hsMove);
+map.on('mouseup',hsUp);map.on('touchend',hsUp);map.on('touchcancel',hsUp);
+map.on('click','houses-dot',hsClick);
+map.on('click','houses-tick',hsClick);
 function redrawAll(){
-  Object.keys(markers).forEach(removeMarker);
-  DATA.houses.forEach(drawMarker);
-  scalePins();
+  DATA.houses.forEach(function(h){if(h.ring||h.bbox)drawRoofLabel(h);else removeMarker(h.id);});
+  ensureIcons(DATA.houses[0]||{});
+  refreshHouses();
   drawRoofs();drawAreas();drawDraft();drawHall();drawGov();
 }
 /* 屋顶 GeoJSON（bbox 矩形 + ring 任意形状多边形） */
@@ -1188,23 +1240,9 @@ document.getElementById('btnDel').onclick=function(){
 };
 /* 拖动调整位置 */
 var dragging=false;
-function toggleDrag(){
-  var mk=markers[editing.id];
-  if(!mk)return;
-  dragging=!dragging;
-  mk.setDraggable(dragging);
-  if(dragging){
-    showHint('标记已解锁，直接拖动它调整位置，调好后点保存');
-    mk.on('dragend',function(){
-      var ll=mk.getLngLat();
-      if(editing&&editing.bbox){
-        var w=editing.bbox[2]-editing.bbox[0],ht=editing.bbox[3]-editing.bbox[1];
-        editing.bbox=[ll.lng-w/2,ll.lat-ht/2,ll.lng+w/2,ll.lat+ht/2];
-      }
-      if(editing){editing.lon=ll.lng;editing.lat=ll.lat;}
-      var c=document.getElementById('f_coord');if(c)c.value=ll.lng.toFixed(6)+', '+ll.lat.toFixed(6);
-    });
-  }else{showHint('位置已锁定');}
+function toggleDrag(){ // v3.9：圆点已可直接在地图上拖动，这里只做提示
+  if(!editing)return;
+  showHint(ROLE==='admin'||ROLE==='wl'?'直接在地图上拖动蓝色圆点即可调整位置，调好后点保存':'当前身份无编辑权限');
 }
 function stopDrag(){dragging=false;}
 
@@ -1784,23 +1822,7 @@ function wlDel(i){if(!confirm('移除该白名单账号？'))return;var u=getUse
 function villDel(i){if(!confirm('移除该村民账号？'))return;var u=getUsers();u.vill.splice(i,1);setUsers(u);openAcct();}
 
 /* ============ 村务任务 ============ */
-/* 蓝点下的任务完成勾：完成几个任务显示几个绿勾 */
-function tickHtml(h){
-  if(!DATA.tasks||!DATA.tasks.length)return '';
-  var done=DATA.tasks.filter(function(t){return t.done&&t.done[h.id];}).length;
-  if(!done)return '';
-  var s='',i;
-  for(i=0;i<Math.min(done,4);i++)s+='<span class="tick">✓</span>';
-  if(done>4)s+='<span class="tick" style="background:#64748b">+'+(done-4)+'</span>';
-  return '<div class="ticks">'+s+'</div>';
-}
-function refreshTicks(h){
-  var mk=markers[h.id];if(!mk)return;
-  var el=mk.getElement();if(!el)return;
-  var pin=el.querySelector('.pinS');if(!pin)return;
-  var old=pin.querySelector('.ticks');if(old)old.remove();
-  pin.insertAdjacentHTML('beforeend',tickHtml(h));
-}
+function refreshTicks(h){refreshHouses();} // v3.9：圆点与任务勾都画在地图图层里，整表刷新（几十~几百户毫无压力）
 function taskDone(t){var n=0;DATA.houses.forEach(function(h){if(t.done&&t.done[h.id])n++;});return n;} // 只统计现存户，避免删户后进度虚高
 function taskTotal(){return DATA.houses.length;}
 /* 任务面板：管理员发布/编辑/删除，所有角色可查看进度 */
@@ -2186,7 +2208,7 @@ map.on('click',function(){if(cardId&&Date.now()-cardAt>350)closeCard();});
 })();
 
 if(window.innerWidth<=600&&document.getElementById('legend')){toggleLegend();} // 手机端图例默认折叠
-window.__VER='v3.8.1';
+window.__VER='v3.9';
 </script>
 </body>
 </html>
