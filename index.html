@@ -105,6 +105,23 @@ table.st th,table.st td{border:1px solid var(--line);padding:6px 8px;text-align:
 table.st th{background:#f1f5f9}
 /* ===== 标记样式 ===== */
 /* 居民圆点自 v3.9 起由地图图层绘制（见 ensureIcons），不再使用浮层样式 */
+/* 亲缘关系 */
+.rpl{display:none}
+.rpl.open{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:180px;overflow-y:auto;position:relative;z-index:5}
+.rpl .ri{padding:8px 10px;font-size:13px;cursor:pointer;border-bottom:1px solid #f1f5f9}
+.rpl .ri:active{background:#eff6ff}
+.rpl .ri small{color:#94a3b8;margin-left:6px}
+.rpsel{font-size:13px;margin-top:6px;color:#1d4ed8;background:#eff6ff;border-radius:8px;padding:6px 10px}
+.rrow{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #f1f5f9;font-size:14px;cursor:pointer}
+.rrow:active{background:#f8fafc}
+.rrow .rn{flex:1}
+.rrow .rc{flex:none;min-width:64px;max-width:140px;text-align:center;white-space:normal;line-height:1.3;background:#eff6ff;color:#1d4ed8;border-radius:6px;padding:3px 6px;font-size:12px;font-weight:700}
+.rrow .rh{display:block;font-size:11px;color:#94a3b8}
+.rrow.me .rc{background:#2563eb;color:#fff}
+.rlk{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;padding:6px 4px;border-bottom:1px dashed #e2e8f0}
+.rlk b{color:#7c3aed}
+.rlk button{margin-left:auto;border:none;background:#fee2e2;color:#b91c1c;border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
+#relBody.hide{display:none}
 /* 卡片任务框 */
 .taskBox{margin:4px 0 2px;border-top:1px dashed var(--line);padding-top:8px}
 .tbh{font-size:12px;font-weight:700;color:#334155;margin-bottom:6px}
@@ -293,6 +310,7 @@ table.st th{background:#f1f5f9}
   <button class="btn ghost" id="btnPen" title="画村界/组界/田/山边界，闭合后也可设为屋顶">✏️ 画区域</button>
   <button class="btn ghost" id="btnDetect" title="自动识别当前视野内屋顶">🔍 识别<span class="lg">屋顶</span></button>
   <button class="btn ghost" id="btnGov" title="前往镇政府（点地图上的镇政府图标可打开工作台）">🏢 镇政府</button>
+  <button class="btn ghost" id="btnRel" title="查看各户成员之间的亲缘关系">🧬<span class="lg"> 关系</span></button>
   <button class="btn ghost" id="btnHome" title="回到村部">🏠 回村</button>
   <button class="btn ghost" id="btnMore" title="更多">⋯</button>
 </div>
@@ -305,10 +323,44 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v3.9 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.0 · 数据仅存本机</div>
   </div>
 </div>
 
+<!-- 亲缘关系面板 -->
+<div id="relM" class="sheet" onclick="if(event.target===this)relExit()">
+  <div class="mpanel" style="max-height:46vh">
+    <h3 style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span id="relTitle">🧬 亲缘关系</span><span><button class="btn small" onclick="relToggleBody()" id="relFold">收起</button> <button class="btn small" onclick="relExit()">退出</button></span></h3>
+    <div id="relBody" style="max-height:36vh;overflow-y:auto">
+      <div id="relHead" style="font-size:12px;color:#64748b;margin-bottom:8px"></div>
+      <div id="relList"></div>
+      <div id="relLinks" style="margin-top:10px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn pri" id="relAddBtn" onclick="relAddOpen()">➕ 添加关系链接</button>
+        <button class="btn" onclick="relFit()">🗺️ 看全图</button>
+      </div>
+      <p style="font-size:11px;color:#94a3b8;margin-top:8px">点地图上的名牌可切换为以 TA 为主体；虚线 = 有亲缘关系（紫色：手动建立的链接，橙色：自动推断的兄弟姐妹/堂表亲，灰色：同户成员）。</p>
+    </div>
+  </div>
+</div>
+<!-- 添加关系 -->
+<div id="relAdd" class="sheet" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mpanel" style="max-height:85vh">
+    <h3 style="margin-bottom:10px">➕ 建立关系链接 <button class="btn small" onclick="document.getElementById('relAdd').classList.remove('open')" style="float:right">关闭</button></h3>
+    <label class="fl">第一个人（甲）</label>
+    <input type="text" id="ra_qa" placeholder="输入姓名搜索" autocomplete="off">
+    <div class="rpl" id="ra_la"></div>
+    <div class="rpsel" id="ra_sa">未选择</div>
+    <label class="fl" style="margin-top:10px">第二个人（乙）</label>
+    <input type="text" id="ra_qb" placeholder="输入姓名搜索" autocomplete="off">
+    <div class="rpl" id="ra_lb"></div>
+    <div class="rpsel" id="ra_sb">未选择</div>
+    <label class="fl" style="margin-top:10px">甲 是 乙 的</label>
+    <select id="ra_t"><option value="brother">兄弟（自动分长幼）</option><option value="sister">姐妹（自动分长幼）</option><option value="father">父亲</option><option value="mother">母亲</option><option value="son">儿子</option><option value="daughter">女儿</option><option value="husband">丈夫</option><option value="wife">妻子</option></select>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" onclick="relAddSave()">🔗 保存并连线</button><button class="btn" onclick="document.getElementById('relAdd').classList.remove('open')">取消</button></div>
+    <p style="font-size:11px;color:#94a3b8;margin-top:8px">只需建立已知的关系（如"周小年—周孟元：哥哥"），其余（兄弟、舅子、舅舅、侄儿…）会自动推算。</p>
+  </div>
+</div>
 <!-- 村务任务 -->
 <div id="taskM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="mpanel" style="max-height:82vh">
@@ -477,6 +529,7 @@ function load(){
   if(!d.draft)d.draft=null;
   if(!d.hall)d.hall=null;
   if(!d.tasks)d.tasks=[];
+  if(!d.rels)d.rels=[];
   if(!d.gov)d.gov={}; // v3.8：镇政府 {pos:[lon,lat]（空=初始位置）, info:{contact,tel,addr}, items:[工作内容]}
   if(!d.gov.items)d.gov.items=[];
   /* 旧区域自动补算面积（v3.7 前画的区域没有 area 字段） */
@@ -507,8 +560,14 @@ map.on('load',function(){
   // 居民点（v3.9 起改为地图图层：圆点画在地图画布里，随经纬度与卫星图一起动，不漂移）
   map.addSource('houses',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   var fExpr=['interpolate',['exponential',1.414],['zoom'],14.66,.45,16.5,1,18.26,1.3]; // 与原 pinFactor 相同：缩到最小 0.45 倍后不再变小
-  map.addLayer({id:'houses-dot',type:'symbol',source:'houses',layout:{'icon-image':['image',['concat','h_',['get','txt']]],'icon-size':fExpr,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'}});
-  map.addLayer({id:'houses-tick',type:'symbol',source:'houses',filter:['>',['get','ticks'],0],layout:{'icon-image':['image',['concat','tk_',['min',['get','ticks'],5]]],'icon-size':fExpr,'icon-offset':[0,18.5],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'}});
+  map.addLayer({id:'houses-dot',type:'symbol',source:'houses',layout:{'icon-image':['image',['concat','h_',['get','txt']]],'icon-size':fExpr,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'},paint:{'icon-opacity':1}});
+  // 亲缘关系（v4.0）：关系模式下的虚线/名牌/称呼标签，全部画在地图画布里
+  map.addSource('rel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'rel-lines',type:'line',source:'rel',filter:['==',['get','kind'],'line'],paint:{'line-color':['get','color'],'line-width':2,'line-dasharray':[3,2],'line-opacity':.9}}, 'lab');
+  map.addLayer({id:'rel-lab',type:'symbol',source:'rel',filter:['==',['get','kind'],'label'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true}}, 'lab');
+  map.addLayer({id:'rel-nodes',type:'symbol',source:'rel',filter:['==',['get','kind'],'node'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-offset':['get','off']}});
+  map.addLayer({id:'rel-tags',type:'symbol',source:'rel',filter:['==',['get','kind'],'tag'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-offset':['get','off']}});
+  map.addLayer({id:'houses-tick',type:'symbol',source:'houses',filter:['>',['get','ticks'],0],layout:{'icon-image':['image',['concat','tk_',['min',['get','ticks'],5]]],'icon-size':fExpr,'icon-offset':[0,18.5],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'},paint:{'icon-opacity':1}});
   // 屋顶框图层
   map.addSource('roofs',{type:'geojson',data:roofsFC()});
   var kcolor=['match',['get','k'],'jc','#ef4444','tp','#f59e0b','db','#3b82f6','bz','#10b981','#2563eb'];
@@ -570,6 +629,7 @@ function setTool(t){
 var addAt=null; // 待新增标记的经纬度
 function hideAddBtn(){document.getElementById('addBtn').classList.remove('open');addAt=null;}
 map.on('click',function(e){
+  if(REL_MODE)return; // 关系模式：点击由名牌图层处理
   if(tool==='pen'){
     if(!DATA.draft)DATA.draft=[];
     DATA.draft.push([e.lngLat.lng,e.lngLat.lat]);
@@ -587,7 +647,7 @@ map.on('click',function(e){
     // 空白处点击（仅管理员）：弹「在此新增标记」按钮
     if(ROLE!=='admin'||cardId||!e.point||touchBlocked())return;
     var feats=null;
-    try{feats=map.queryRenderedFeatures(e.point,{layers:['roofs-f','areas-f','houses-dot','houses-tick']});}catch(ex){}
+    try{feats=map.queryRenderedFeatures(e.point,{layers:['roofs-f','areas-f','houses-dot','houses-tick','rel-nodes']});}catch(ex){}
     if(feats&&feats.length)return; // 点在屋顶框/区域上：交给它们自己的弹窗
     addAt=e.lngLat;
     var b=document.getElementById('addBtn');
@@ -1358,6 +1418,7 @@ function mergeData(d){
   d.houses.forEach(function(h){if(h&&h.id&&!ids[h.id]){DATA.houses.push(h);n.houses++;}});
   if(Array.isArray(d.polys)){var pids={};DATA.polys.forEach(function(p){pids[p.id]=1;});d.polys.forEach(function(p){if(p&&p.id&&!pids[p.id])DATA.polys.push(p);});}
   if(d.hall&&!DATA.hall)DATA.hall=d.hall;
+  if(Array.isArray(d.rels)){var rids={};(DATA.rels||[]).forEach(function(x){rids[x.id]=1;});d.rels.forEach(function(x){if(x&&x.id&&!rids[x.id]){DATA.rels=DATA.rels||[];DATA.rels.push(x);}});}
   if(Array.isArray(d.tasks)){var tids={};DATA.tasks.forEach(function(t){tids[t.id]=1;});d.tasks.forEach(function(t){if(t&&t.id&&!tids[t.id]){DATA.tasks.push(t);n.tasks++;}});}
   if(d.gov){
     var g=govData();
@@ -1451,7 +1512,7 @@ function clearAll(){
   if(!confirm('⚠️ 确定清空全部户档、区域和任务（含镇政府工作内容）？此操作不可恢复！\n建议先导出备份。镇政府位置保留。'))return;
   if(!confirm('再次确认：真的要清空全部数据？'))return;
   var govKeep=govData().pos,infoKeep=govData().info;
-  DATA={houses:[],polys:[],draft:null,hall:null,tasks:[],gov:{pos:govKeep,info:infoKeep,items:[]}};save();redrawAll();refreshLegend();showHint('已清空');
+  DATA={houses:[],polys:[],draft:null,hall:null,tasks:[],rels:[],gov:{pos:govKeep,info:infoKeep,items:[]}};save();redrawAll();refreshLegend();showHint('已清空');
   document.getElementById('dataM').style.display='none';
 }
 /* 使用说明入口在「更多」菜单 */
@@ -2120,6 +2181,7 @@ function openCard(id){
   if(admin||wl||self)btns+='<button class="btn pri" onclick="cardDetail()">📋 '+(self?'核对信息':'查看详情')+'</button>';
   if(self)btns+='<button class="btn" style="background:#ecfdf5;color:#047857" onclick="copyFeedback()">📤 复制反馈</button>';
   if(admin)btns+='<button class="btn" style="background:#fee2e2;color:#b91c1c" onclick="cardDel()">🗑️ 删除信息</button>';
+  btns+='<button class="btn" style="background:#f5f3ff;color:#6d28d9" onclick="relFromHouse(cardId)">🧬 看关系</button>';
   /* 任务框：全村任务列表，可勾选的显示勾选框 */
   var taskHtml='';
   if(DATA.tasks&&DATA.tasks.length){
@@ -2208,7 +2270,353 @@ map.on('click',function(){if(cardId&&Date.now()-cardAt>350)closeCard();});
 })();
 
 if(window.innerWidth<=600&&document.getElementById('legend')){toggleLegend();} // 手机端图例默认折叠
-window.__VER='v3.9';
+/* ============ 亲缘关系 v4.0 ============ */
+/* 人 = (户id, 成员id)。关系图：边 "B 是 A 的 r"（r∈f父 m母 s子 d女 h哥 y弟 j姐 me妹 H夫 W妻），
+   来源：①户内成员"与户主关系" ②手动建立的链接 DATA.rels。以某人为主体沿边走≤5步，组合出称呼。 */
+var REL_MODE=false,REL_X=null,REL_RES=null;
+var INV={f:'s',s:'f',m:'d',d:'m',h:'y',y:'h',j:'me',me:'j',H:'W',W:'H'};
+var STEP={f:'父亲',m:'母亲',s:'儿子',d:'女儿',h:'哥哥',y:'弟弟',j:'姐姐',me:'妹妹',H:'丈夫',W:'妻子'};
+var G={nodes:{},edges:{},persons:[]};
+function pk(h,mid){return h+'|'+(mid||'');}
+function allPersons(){
+  var out=[];
+  DATA.houses.forEach(function(h){
+    h.members.forEach(function(m){if(!m._id)m._id='m'+uid();});
+    var own=null;
+    h.members.forEach(function(m){if(m.rel==='户主'&&m.name&&!own)own={h:h.id,mid:m._id,name:m.name,rel:'户主',sex:m.sex||'',age:m.age,idcard:m.idcard||h.owner_idcard||'',hno:h.no,lon:h.lon,lat:h.lat};});
+    if(!own&&h.owner)own={h:h.id,mid:'',name:h.owner,rel:'户主',sex:'',age:'',idcard:h.owner_idcard||'',hno:h.no,lon:h.lon,lat:h.lat};
+    if(!own)return;
+    out.push(own);
+    h.members.forEach(function(m){
+      if(m.rel==='户主'||!m.name||m.name===own.name)return;
+      out.push({h:h.id,mid:m._id,name:m.name,rel:m.rel||'',sex:m.sex||'',age:m.age,idcard:m.idcard||'',hno:h.no,lon:h.lon,lat:h.lat});
+    });
+  });
+  out.forEach(function(p){p.k=pk(p.h,p.mid);});
+  return out;
+}
+function birthOf(p){var id=String(p.idcard||'');if(/^\d{17}[\dXx]$/.test(id))return +id.substr(6,4);var a=parseInt(p.age);if(a>0)return new Date().getFullYear()-a;return null;}
+function isElder(a,b){var A=birthOf(a),B=birthOf(b);if(A!=null&&B!=null)return A<=B;return true;} // 无法判断时按年长
+function sibR(a,b){ // b 是 a 的 哥/弟/姐/妹：按年龄+对方性别
+  var el=isElder(b,a),fem=(b.sex==='女');
+  return el?(fem?'j':'h'):(fem?'me':'y'); // b 年长：姐/哥；b 年幼：妹/弟
+}
+function houseRel(own,p){
+  var R=p.rel||'';
+  if(R==='配偶')return p.sex==='男'?'H':'W';
+  if(R==='子')return 's';if(R==='女')return 'd';if(R==='父')return 'f';if(R==='母')return 'm';
+  if(R==='兄弟')return isElder(own,p)?'y':'h';
+  if(R==='姐妹')return isElder(own,p)?'me':'j';
+  if(R==='儿媳')return 'sW';if(R==='女婿')return 'dH';if(R==='岳父')return 'Wf';if(R==='岳母')return 'Wm';
+  if(R==='祖父')return 'ff';if(R==='祖母')return 'fm';if(R==='孙子')return 'ss';if(R==='孙女')return 'sd';
+  return null;
+}
+function addEdge(a,b,r){(G.edges[a]=G.edges[a]||[]).push({to:b,r:r});}
+function buildGraph(){
+  G={nodes:{},edges:{},persons:allPersons()};
+  G.persons.forEach(function(p){G.nodes[p.k]=p;});
+  var byH={};G.persons.forEach(function(p){(byH[p.h]=byH[p.h]||[]).push(p);});
+  Object.keys(byH).forEach(function(hid){
+    var ps=byH[hid],own=ps.filter(function(p){return p.rel==='户主';})[0];if(!own)return;
+    ps.forEach(function(p){
+      if(p===own)return;
+      var r=houseRel(own,p);if(!r)return;
+      var last=r.charAt(r.length-1),inv=INV[last]||last.split('').reverse().map(function(c){return INV[c];}).join('');
+      if(r.length===1){
+        if('hyjme'.indexOf(r)>=0){addEdge(own.k,p.k,r);addEdge(p.k,own.k,sibR(p,own));}
+        else{addEdge(own.k,p.k,r);addEdge(p.k,own.k,inv);}
+      }
+      else{ // 两步关系（岳父=妻子的父亲）：拆成两段，中间经一个虚拟节点
+        var mid='_v_'+own.k+'_'+r;
+        G.nodes[mid]={k:mid,name:'',virtual:1,lon:own.lon,lat:own.lat,h:hid};
+        addEdge(own.k,mid,r.charAt(0));addEdge(mid,p.k,r.charAt(1));
+        addEdge(p.k,mid,INV[r.charAt(1)]);addEdge(mid,own.k,INV[r.charAt(0)]);
+      }
+    });
+  });
+  (DATA.rels||[]).forEach(function(e){
+    var A=pk(e.a.h,e.a.mid),B=pk(e.b.h,e.b.mid);if(!G.nodes[A]||!G.nodes[B])return;
+    var r;
+    if(e.t==='brother'||e.t==='sister')r=sibR(G.nodes[A],G.nodes[B]); // 甲是乙的兄/弟或姐/妹：按年龄+乙的性别
+    else if(e.t==='sister')r=isElder(G.nodes[A],G.nodes[B])?'me':'j';
+    else r={father:'s',mother:'d',son:'f',daughter:'m',husband:'W',wife:'H'}[e.t];
+    if(!r)return;
+    if('hyjme'.indexOf(r)>=0)addEdge(B,A,sibR(G.nodes[B],G.nodes[A]));else addEdge(B,A,INV[r]);
+    addEdge(A,B,r);
+  });
+}
+/* 组合称呼 */
+var T2={'f,f':'祖父','f,m':'祖母','m,f':'外祖父','m,m':'外祖母','f,h':'伯父','f,y':'叔叔','f,j':'姑妈','f,me':'姑妈',  'h,s':'侄儿','h,d':'侄女','y,s':'侄儿','y,d':'侄女','j,s':'侄儿','j,d':'侄女','me,s':'侄儿','me,d':'侄女',
+  'h,W':'嫂子','y,W':'弟媳','j,H':'姐夫','me,H':'妹夫','W,f':'岳父','W,m':'岳母','H,f':'公公','H,m':'婆婆','s,W':'儿媳','d,H':'女婿',
+  's,s':'孙子','s,d':'孙女','d,s':'外孙','d,d':'外孙女'};
+var PAIR={'m,h':'大舅|小舅','m,y':'大舅|小舅','m,j':'大姨|小姨','m,me':'大姨|小姨','W,h':'大舅子|小舅子','W,y':'大舅子|小舅子','W,j':'大姨子|小姨子','W,me':'大姨子|小姨子','H,h':'大伯子|小叔子','H,y':'大伯子|小叔子','H,j':'大姑子|小姑子','H,me':'大姑子|小姑子'};
+var T3={'W,h,s':'侄儿','W,y,s':'侄儿','W,h,d':'侄女','W,y,d':'侄女','H,j,s':'侄儿','H,me,s':'侄儿','H,j,d':'侄女','H,me,d':'侄女'};
+function collapse(path){ // 路径折叠：哥哥的姐姐=姐姐；父亲的妻子=母亲；丈夫的儿子=儿子
+  var p=[];path.forEach(function(s){if('hyjme'.indexOf(s)>=0&&p.length&&'hyjme'.indexOf(p[p.length-1])>=0)p.pop();p.push(s);});
+  for(var i=1;i<p.length;i++){
+    if(p[i-1]==='f'&&p[i]==='W'){p.splice(i-1,2,'m');i--;}
+    else if(p[i-1]==='m'&&p[i]==='H'){p.splice(i-1,2,'f');i--;}
+    else if((p[i-1]==='H'||p[i-1]==='W')&&(p[i]==='s'||p[i]==='d')){p.splice(i-1,1);i--;}
+  }
+  return p;
+}
+function nameOf(path,X,Y,Ref){ // Ref：长幼参照（如判断大舅/小舅时参照母亲）
+  if(!path.length)return '本人';
+  var el=isElder(Y,X);
+  if(Ref&&(path[0]==='f'||path[0]==='m'||path[0]==='W'||path[0]==='H'))el=isElder(Y,Ref); // 伯/叔、大舅/小舅、大舅子/小舅子按父母/配偶的年龄分
+  var p=collapse(path);
+  if(p.length===1){if(p[0]==='h'||p[0]==='y')return el?'哥哥':'弟弟';if(p[0]==='j'||p[0]==='me')return el?'姐姐':'妹妹';return STEP[p[0]];}
+  var k=p.join(',');
+  if(p.length===2){
+    if(T2[k])return T2[k];
+    if(PAIR[k]){var a=PAIR[k].split('|');return el?a[0]:a[1];}
+    if((p[0]==='f'||p[0]==='m')&&(p[1]==='s'||p[1]==='d'))return p[1]==='s'?(el?'哥哥':'弟弟'):(el?'姐姐':'妹妹');
+  }
+  if(p.length===3){
+    var a=p[0],b=p[1],c=p[2];
+    if(T3[p.join(',')])return T3[p.join(',')];
+    if((a==='f'||a==='m')&&'hyjme'.indexOf(b)>=0&&(c==='s'||c==='d')){
+      var tang=(a==='f'&&(b==='h'||b==='y')),male=(c==='s');
+      return tang?(male?(el?'堂哥':'堂弟'):(el?'堂姐':'堂妹')):(male?(el?'表哥':'表弟'):(el?'表姐':'表妹'));
+    }
+    if(a==='f'&&b==='f'&&'hyjme'.indexOf(c)>=0)return (c==='h'||c==='y')?(el?'伯祖父':'叔祖父'):'姑祖母';
+    if((a==='f'&&b==='m'||a==='m')&&'fm'.indexOf(b)>=0&&'hyjme'.indexOf(c)>=0)return (c==='h'||c==='y')?'舅公':'姨婆';
+    if((a==='s'||a==='d')&&(b==='s'||b==='d')&&(c==='s'||c==='d'))return (a==='s'&&b==='s')?(c==='s'?'曾孙':'曾孙女'):(c==='s'?'外曾孙':'外曾孙女');
+    if('sd'.indexOf(a)>=0&&(b==='s'||b==='d')&&'hyjme'.indexOf(c)>=0)return (c==='h'||c==='y')?'侄孙':'侄孙女';
+  }
+  if(p.length===4&&p[0]==='f'&&p[1]==='f'&&(p[2]==='h'||p[2]==='y')&&(p[3]==='s'||p[3]==='d'))return p[3]==='s'?(el?'堂伯':'堂叔'):(el?'堂姑':'堂姑');
+  return p.map(function(s){return STEP[s];}).join('的'); // 更远的亲属：用路径描述
+}
+/* 以 X 为主体，广度优先走 5 步 */
+function relFrom(Xk){
+  var res={};res[Xk]={path:[],p:G.nodes[Xk],name:'本人'};
+  var q=[[Xk,[]]];
+  while(q.length){
+    var cur=q.shift(),k=cur[0],path=cur[1];
+    if(path.length>=5)continue;
+    (G.edges[k]||[]).forEach(function(e){
+      if(res[e.to])return;
+      var np=path.concat([e.r]),node=G.nodes[e.to];
+      res[e.to]={path:np,p:node,virtual:!!node.virtual};
+      if(!node.virtual)res[e.to].name=nameOf(np,G.nodes[Xk],node,G.nodes[k]);
+      q.push([e.to,np]);
+    });
+  }
+  return res;
+}
+/* 同辈排行：母亲的哥哥们按年龄分大舅/二舅/小舅，伯叔、姨、舅子、姑子同理 */
+function rankSiblings(res,Xk){
+  var groups={'m,h':'舅','m,y':'舅','m,j':'姨','m,me':'姨','W,h':'舅子','W,y':'舅子','W,j':'姨子','W,me':'姨子','H,h':'伯子','H,y':'叔子','H,j':'姑姐','H,me':'姑子'};
+  Object.keys(groups).forEach(function(g){
+    var ks=Object.keys(res).filter(function(k){return !res[k].virtual&&k!==Xk&&collapse(res[k].path).join(',')===g;});
+    if(ks.length<2)return;
+    ks.sort(function(a,b){return (birthOf(res[a].p)||9999)-(birthOf(res[b].p)||9999);});
+    var kind=groups[g];
+    ks.forEach(function(k,i){
+      var n;
+      if(kind==='舅')n=(i===0)?'大舅':(i===ks.length-1?'小舅':(i+1)+'舅');
+      else if(kind==='姨')n=(i===0)?'大姨':(i===ks.length-1?'小姨':(i+1)+'姨');
+      else if(kind==='舅子')n=(i===0)?'大舅子':(i===ks.length-1?'小舅子':(i+1)+'舅子');
+      else if(kind==='姨子')n=(i===0)?'大姨子':(i===ks.length-1?'小姨子':(i+1)+'姨子');
+      else if(kind==='伯子'||kind==='叔子')n=(i===0)?'大伯子':(i===ks.length-1?'小叔子':(i+1)+'叔子');
+      else n=(i===0)?'大姑子':(i===ks.length-1?'小姑子':(i+1)+'姑子');
+      res[k].name=n;
+    });
+  });
+  /* 伯父/叔父按父亲的兄弟排行：伯父…最小的为叔叔 */
+  var bo=Object.keys(res).filter(function(k){return !res[k].virtual&&k!==Xk&&/^f,[hy]$/.test(collapse(res[k].path).join(','))&&res[k].p.sex!=='女';});
+  if(bo.length>=2){bo.sort(function(a,b){return (birthOf(res[a].p)||9999)-(birthOf(res[b].p)||9999);});bo.forEach(function(k,i){res[k].name=(i===bo.length-1)?'叔叔':'伯父';});}
+}
+/* 名牌图像（本机绘制） */
+function nameIcon(text,bg,fg,bd,fs){
+  var key='n_'+bg+'_'+fg+'_'+(bd||'')+'_'+(fs||11)+'_'+text;
+  if(map.hasImage(key))return key;
+  var pr=3,font='600 '+(fs||11)+'px -apple-system,"PingFang SC",sans-serif';
+  var c=document.createElement('canvas'),x=c.getContext('2d');x.font=font;
+  var w=Math.ceil(x.measureText(text).width)+16,h=(fs||11)+10;
+  c.width=w*pr;c.height=h*pr;x.scale(pr,pr);x.font=font;
+  x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=3;x.shadowOffsetY=1;
+  x.fillStyle=bg;x.beginPath();x.moveTo(4,0);x.lineTo(w-4,0);x.quadraticCurveTo(w,0,w,4);x.lineTo(w,h-4);x.quadraticCurveTo(w,h,w-4,h);x.lineTo(4,h);x.quadraticCurveTo(0,h,0,h-4);x.lineTo(0,4);x.quadraticCurveTo(0,0,4,0);x.fill();
+  x.shadowColor='transparent';
+  if(bd){x.strokeStyle=bd;x.lineWidth=1.5;x.stroke();}
+  x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+.5);
+  map.addImage(key,x.getImageData(0,0,c.width,c.height),{pixelRatio:pr});
+  return key;
+}
+/* 名牌位置：户主在房屋点正上方，其他成员向两侧错开（像素偏移 → 经纬度） */
+function relLayout(){
+  var byH={};G.persons.forEach(function(p){(byH[p.h]=byH[p.h]||[]).push(p);});
+  Object.keys(byH).forEach(function(hid){
+    var ps=byH[hid].sort(function(a,b){return (a.rel==='户主'?-1:0)-(b.rel==='户主'?-1:0);});
+    var c=map.project([ps[0].lon,ps[0].lat]);
+    ps.forEach(function(p,i){
+      var ox=0,oy=-34;
+      if(i>0){var side=i%2?1:-1,col=Math.ceil(i/2);ox=side*col*52;oy=-56-(col-1)*24;}
+      var ll=map.unproject([c.x+ox,c.y+oy]);
+      p.cx=ll.lng;p.cy=ll.lat;p.ox=ox;p.oy=oy;
+    });
+  });
+}
+var relCustomKeys={};
+function refreshRel(){
+  var s=map.getSource('rel');if(!s)return;
+  if(!REL_MODE){s.setData({type:'FeatureCollection',features:[]});return;}
+  if(!REL_X||!G.nodes[REL_X]){var f=G.persons.filter(function(p){return p.rel==='户主';})[0];REL_X=f?f.k:null;}
+  if(!REL_X){s.setData({type:'FeatureCollection',features:[]});return;}
+  relLayout();
+  REL_RES=relFrom(REL_X);rankSiblings(REL_RES,REL_X);
+  var X=G.nodes[REL_X],feats=[];
+  relCustomKeys={};(DATA.rels||[]).forEach(function(e){relCustomKeys[pk(e.a.h,e.a.mid)+'>'+pk(e.b.h,e.b.mid)]=1;relCustomKeys[pk(e.b.h,e.b.mid)+'>'+pk(e.a.h,e.a.mid)]=1;});
+  function line(A,B,color,label){
+    if(A.virtual||B.virtual)return;
+    feats.push({type:'Feature',geometry:{type:'LineString',coordinates:[[A.cx,A.cy],[B.cx,B.cy]]},properties:{kind:'line',color:color}});
+    if(label)feats.push({type:'Feature',geometry:{type:'Point',coordinates:[(A.cx+B.cx)/2,(A.cy+B.cy)/2]},properties:{kind:'label',img:nameIcon(label,'#fff','#475569','#e2e8f0',10)}});
+  }
+  var done={};
+  Object.keys(G.edges).forEach(function(a){
+    G.edges[a].forEach(function(e){
+      var b=e.to;if(a>b||done[a+'>'+b])return;done[a+'>'+b]=1;
+      var A=G.nodes[a],B=G.nodes[b];if(A.virtual||B.virtual)return;
+      var custom=relCustomKeys[a+'>'+b];
+      line(A,B,custom?'#7c3aed':'#94a3b8',custom?(nameOf([e.r],A,B)||''):'' );
+    });
+  });
+  /* 自动推断：兄弟姐妹 / 堂表亲（相对主体路径同源） */
+  var keys=Object.keys(REL_RES).filter(function(k){return !REL_RES[k].virtual;});
+  function sibKind(path){ // 返回 'sib'|'sis'|'cB'|'cS'|null（以折叠后的路径判断）
+    var p=collapse(path),n=p.length,last=p[n-1];
+    if(n===1&&'hyjme'.indexOf(last)>=0)return (last==='h'||last==='y')?'sib':'sis';
+    if(n===2&&'fmWH'.indexOf(p[0])>=0&&'hyjme'.indexOf(last)>=0)return (last==='h'||last==='y')?'sib':'sis'; // 两个舅舅/两个伯父…互为兄弟
+    if(n===2&&'fm'.indexOf(p[0])>=0&&(last==='s'||last==='d'))return last==='s'?'sib':'sis';
+    if(n===3&&'fm'.indexOf(p[0])>=0&&'hyjme'.indexOf(p[1])>=0&&(last==='s'||last==='d'))return (p[0]==='f'&&(p[1]==='h'||p[1]==='y'))?'cB':'cS';
+    return null;
+  }
+  for(var i=0;i<keys.length;i++)for(var j=i+1;j<keys.length;j++){
+    var a=keys[i],b=keys[j],ra=REL_RES[a].path,rb=REL_RES[b].path;
+    if(collapse(ra).join()!==collapse(rb).join())continue; // 路径相同（如都是母亲的哥哥）才互为同辈
+    var ka=sibKind(ra),kb=sibKind(rb);if(!ka||ka!==kb)continue;
+    if(done[a+'>'+b]||done[b+'>'+a])continue;done[a+'>'+b]=1;
+    var A=G.nodes[a],B=G.nodes[b],lab={sib:'兄弟',sis:'姐妹',cB:'堂亲',cS:'表亲'}[ka];
+    line(A,B,'#f59e0b',lab);
+  }
+  keys.forEach(function(k){
+    var r=REL_RES[k],p=r.p,isX=(k===REL_X);
+    feats.push({type:'Feature',geometry:{type:'Point',coordinates:[p.cx,p.cy]},properties:{kind:'node',img:nameIcon(p.name,isX?'#2563eb':'#fff',isX?'#fff':'#0f172a',isX?'#fff':'#94a3b8',12),off:[0,0],k:k,name:p.name}});
+    if(!isX)feats.push({type:'Feature',geometry:{type:'Point',coordinates:[p.cx,p.cy]},properties:{kind:'tag',img:nameIcon(r.name,'#10b981','#fff','',10),off:[0,21],k:k}});
+  });
+  s.setData({type:'FeatureCollection',features:feats});
+  renderRelPanel();
+}
+function renderRelPanel(){
+  var X=G.nodes[REL_X];if(!X)return;
+  document.getElementById('relTitle').textContent='🧬 以【'+X.name+'】为主体';
+  var list=[],n=0;
+  Object.keys(REL_RES).forEach(function(k){if(!REL_RES[k].virtual&&k!==REL_X)list.push(REL_RES[k]);});
+  list.sort(function(a,b){return a.path.length-b.path.length||a.name.localeCompare(b.name,'zh');});
+  document.getElementById('relHead').textContent='共 '+list.length+' 位亲属 · 按关系远近排序 · 点姓名可定位到 TA 家';
+  document.getElementById('relList').innerHTML=list.length?list.map(function(r){
+    var h=findH(r.p.h);
+    return '<div class="rrow" onclick="relGo(\''+r.p.k+'\')"><span class="rc">'+esc(r.name)+'</span><span class="rn">'+esc(r.p.name)+'<span class="rh">'+(h?('户 '+(h.no||'无编号')+' · 户主 '+(h.owner||'未登记')):'')+'</span></span></div>';
+  }).join(''):'<div style="color:#94a3b8;font-size:13px;padding:14px 0;text-align:center">还没有推出亲属。可先在户详情里填写成员"与户主关系"，或点下方「添加关系链接」。</div>';
+  var canEdit=(ROLE==='admin'||ROLE==='wl');
+  var rl=DATA.rels||[];
+  document.getElementById('relLinks').innerHTML=(rl.length||canEdit)?('<div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:4px">🔗 已建立的链接（'+rl.length+'）</div>'+rl.map(function(e){
+    var A=G.nodes[pk(e.a.h,e.a.mid)],B=G.nodes[pk(e.b.h,e.b.mid)];
+    var tn={brother:'兄弟',sister:'姐妹',father:'父亲',mother:'母亲',son:'儿子',daughter:'女儿',husband:'丈夫',wife:'妻子'}[e.t];
+    return '<div class="rlk"><b>'+esc(A?A.name:'?')+'</b> 是 <b>'+esc(B?B.name:'?')+'</b> 的 '+tn+(canEdit?'<button onclick="relDel(\''+e.id+'\')">删除</button>':'')+'</div>';
+  }).join('')):'';
+  document.getElementById('relAddBtn').style.display=canEdit?'inline-flex':'none';
+}
+function relGo(k){
+  var p=G.nodes[k];if(!p)return;
+  map.flyTo({center:[p.cx,p.cy],zoom:Math.max(map.getZoom(),17.5),duration:800});
+}
+function relSetX(k){
+  if(!G.nodes[k]||G.nodes[k].virtual)return;
+  REL_X=k;buildGraph();refreshRel();
+  var p=G.nodes[k];if(p)map.panTo([p.cx,p.cy]);
+}
+function relEnter(k){
+  buildGraph();
+  REL_X=k||null;REL_MODE=true;
+  document.getElementById('btnRel').classList.add('on');
+  map.setPaintProperty('houses-dot','icon-opacity',0);
+  map.setPaintProperty('houses-tick','icon-opacity',0);
+  document.getElementById('relM').classList.add('open');
+  document.getElementById('relBody').classList.remove('hide');
+  refreshRel();
+  if(k){var p=G.nodes[k];if(p)map.flyTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),16.8),duration:800});}
+  else if(G.persons.length){var bb=new maplibregl.LngLatBounds();G.persons.forEach(function(p){bb.extend([p.lon,p.lat]);});try{map.fitBounds(bb,{padding:120,duration:800,maxZoom:17});}catch(e){}}
+  showHint('点地图上的名牌切换主体');
+}
+function relExit(){
+  REL_MODE=false;REL_X=null;
+  document.getElementById('btnRel').classList.remove('on');
+  document.getElementById('relM').classList.remove('open');
+  document.getElementById('relAdd').classList.remove('open');
+  map.setPaintProperty('houses-dot','icon-opacity',1);
+  map.setPaintProperty('houses-tick','icon-opacity',1);
+  refreshRel();showHint('');
+}
+function relToggleBody(){document.getElementById('relBody').classList.toggle('hide');document.getElementById('relFold').textContent=document.getElementById('relBody').classList.contains('hide')?'展开':'收起';}
+function relFit(){
+  var bb=new maplibregl.LngLatBounds();
+  Object.keys(REL_RES||{}).forEach(function(k){var p=REL_RES[k].p;if(!p.virtual)bb.extend([p.lon,p.lat]);});
+  if(!bb.isEmpty())map.fitBounds(bb,{padding:100,duration:800,maxZoom:17.5});
+}
+function relFromHouse(hid){
+  closeCard();buildGraph();
+  var own=G.persons.filter(function(p){return p.h===hid&&p.rel==='户主';})[0];
+  relEnter(own?own.k:null);
+}
+document.getElementById('btnRel').onclick=function(){
+  if(REL_MODE)relExit();else{setTool(null);relEnter(null);}
+};
+map.on('click','rel-nodes',function(e){if(e.features&&e.features.length){e.preventDefault();relSetX(e.features[0].properties.k);}});
+map.on('click','rel-tags',function(e){if(e.features&&e.features.length){e.preventDefault();relSetX(e.features[0].properties.k);}});
+map.on('zoomend',function(){if(REL_MODE)refreshRel();});
+map.on('moveend',function(){if(REL_MODE)refreshRel();});
+/* 添加关系 */
+var RA={a:null,b:null};
+function relPicker(qId,lId,sId,which){
+  var q=document.getElementById(qId),l=document.getElementById(lId),s=document.getElementById(sId);
+  q.oninput=function(){
+    var v=q.value.trim();l.innerHTML='';if(!v){l.classList.remove('open');return;}
+    var hits=G.persons.filter(function(p){return p.name.indexOf(v)>=0||(p.hno&&p.hno.indexOf(v)>=0);}).slice(0,8);
+    l.innerHTML=hits.map(function(p,i){var h=findH(p.h);return '<div class="ri" data-i="'+G.persons.indexOf(p)+'">'+esc(p.name)+'<small>'+esc((h?(h.no||'')+'户':'')+(p.rel==='户主'?' · 户主':(p.rel==='配偶'?' · 配偶':' · 户主之'+(p.rel||'成员'))))+'</small></div>';}).join('')||'<div class="ri" style="color:#94a3b8">没有找到</div>';
+    l.classList.add('open');
+    [].forEach.call(l.querySelectorAll('.ri[data-i]'),function(el){el.onclick=function(){RA[which]=G.persons[+el.getAttribute('data-i')];s.textContent='已选：'+RA[which].name+(RA[which].rel==='户主'?'（户主）':'（'+(RA[which].rel||'成员')+'）');q.value=RA[which].name;l.classList.remove('open');};});
+  };
+}
+function relAddOpen(){
+  if(ROLE!=='admin'&&ROLE!=='wl'){showHint('当前身份无编辑权限');return;}
+  buildGraph();RA={a:null,b:null};
+  document.getElementById('ra_qa').value='';document.getElementById('ra_qb').value='';
+  document.getElementById('ra_sa').textContent='未选择';document.getElementById('ra_sb').textContent='未选择';
+  if(REL_X&&G.nodes[REL_X]){RA.a=G.nodes[REL_X];document.getElementById('ra_qa').value=RA.a.name;document.getElementById('ra_sa').textContent='已选：'+RA.a.name;}
+  relPicker('ra_qa','ra_la','ra_sa','a');relPicker('ra_qb','ra_lb','ra_sb','b');
+  document.getElementById('relAdd').classList.add('open');
+}
+function relAddSave(){
+  if(!RA.a||!RA.b){showHint('请先选择两个人');return;}
+  if(RA.a.k===RA.b.k){showHint('两个人不能是同一人');return;}
+  var t=document.getElementById('ra_t').value;
+  if((DATA.rels||[]).some(function(e){return (pk(e.a.h,e.a.mid)===RA.a.k&&pk(e.b.h,e.b.mid)===RA.b.k)||(pk(e.a.h,e.a.mid)===RA.b.k&&pk(e.b.h,e.b.mid)===RA.a.k);})){alert('这两人已经建立过链接了');return;}
+  DATA.rels=DATA.rels||[];
+  DATA.rels.push({id:uid(),a:{h:RA.a.h,mid:RA.a.mid},b:{h:RA.b.h,mid:RA.b.mid},t:t});
+  save();buildGraph();
+  if(!REL_MODE)relEnter(RA.a.k);else refreshRel();
+  document.getElementById('relAdd').classList.remove('open');
+  showHint('✅ 已连线，其余关系会自动推算');
+}
+function relDel(id){
+  if(ROLE!=='admin'&&ROLE!=='wl')return;
+  if(!confirm('删除这条关系链接？'))return;
+  DATA.rels=(DATA.rels||[]).filter(function(e){return e.id!==id;});
+  save();buildGraph();refreshRel();
+}
+
+window.__VER='v4.0';
 </script>
 </body>
 </html>
