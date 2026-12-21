@@ -225,6 +225,10 @@ table.st th{background:#f1f5f9}
 .mi:active{background:#eef2ff}
 .mu{padding:10px 14px 4px;font-size:15px}
 .mver{text-align:center;font-size:11px;color:#94a3b8;padding:8px 0 2px}
+#legend{max-height:46vh;overflow-y:auto}
+#legend.relmode .li:not(.relrow){display:none}
+#legend.relmode .sep{display:none}
+#legend.relmode{max-height:none;overflow:visible}
 #legend .lhead{font-weight:700;color:#334155;cursor:pointer;user-select:none;padding-bottom:2px}
 #legend.folded .lhead{padding-bottom:0}
 #legend.folded #legBody{display:none}
@@ -310,7 +314,6 @@ table.st th{background:#f1f5f9}
   <button class="btn ghost" id="btnPen" title="画村界/组界/田/山边界，闭合后也可设为屋顶">✏️ 画区域</button>
   <button class="btn ghost" id="btnDetect" title="自动识别当前视野内屋顶">🔍 识别<span class="lg">屋顶</span></button>
   <button class="btn ghost" id="btnGov" title="前往镇政府（点地图上的镇政府图标可打开工作台）">🏢 镇政府</button>
-  <button class="btn ghost" id="btnRel" title="查看各户成员之间的亲缘关系">🧬<span class="lg"> 关系</span></button>
   <button class="btn ghost" id="btnHome" title="回到村部">🏠 回村</button>
   <button class="btn ghost" id="btnMore" title="更多">⋯</button>
 </div>
@@ -323,12 +326,12 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.0 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.1 · 数据仅存本机</div>
   </div>
 </div>
 
 <!-- 亲缘关系面板 -->
-<div id="relM" class="sheet" onclick="if(event.target===this)relExit()">
+<div id="relM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="mpanel" style="max-height:46vh">
     <h3 style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span id="relTitle">🧬 亲缘关系</span><span><button class="btn small" onclick="relToggleBody()" id="relFold">收起</button> <button class="btn small" onclick="relExit()">退出</button></span></h3>
     <div id="relBody" style="max-height:36vh;overflow-y:auto">
@@ -563,10 +566,11 @@ map.on('load',function(){
   map.addLayer({id:'houses-dot',type:'symbol',source:'houses',layout:{'icon-image':['image',['concat','h_',['get','txt']]],'icon-size':fExpr,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'},paint:{'icon-opacity':1}});
   // 亲缘关系（v4.0）：关系模式下的虚线/名牌/称呼标签，全部画在地图画布里
   map.addSource('rel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'rel-lines',type:'line',source:'rel',filter:['==',['get','kind'],'line'],paint:{'line-color':['get','color'],'line-width':2,'line-dasharray':[3,2],'line-opacity':.9}}, 'lab');
-  map.addLayer({id:'rel-lab',type:'symbol',source:'rel',filter:['==',['get','kind'],'label'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true}}, 'lab');
+  map.addLayer({id:'rel-card-f',type:'fill',source:'rel',filter:['==',['get','kind'],'card'],paint:{'fill-color':'#ffffff','fill-opacity':.92}},'lab');
+  map.addLayer({id:'rel-card-l',type:'line',source:'rel',filter:['==',['get','kind'],'card'],paint:{'line-color':'#94a3b8','line-width':1.5}},'lab');
+  map.addLayer({id:'rel-lines',type:'line',source:'rel',filter:['==',['get','kind'],'line'],paint:{'line-color':'#7c3aed','line-width':2,'line-dasharray':[4,3],'line-opacity':.9}},'lab');
+  map.addLayer({id:'rel-lab',type:'symbol',source:'rel',filter:['==',['get','kind'],'label'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true}},'lab');
   map.addLayer({id:'rel-nodes',type:'symbol',source:'rel',filter:['==',['get','kind'],'node'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-offset':['get','off']}});
-  map.addLayer({id:'rel-tags',type:'symbol',source:'rel',filter:['==',['get','kind'],'tag'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-offset':['get','off']}});
   map.addLayer({id:'houses-tick',type:'symbol',source:'houses',filter:['>',['get','ticks'],0],layout:{'icon-image':['image',['concat','tk_',['min',['get','ticks'],5]]],'icon-size':fExpr,'icon-offset':[0,18.5],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'},paint:{'icon-opacity':1}});
   // 屋顶框图层
   map.addSource('roofs',{type:'geojson',data:roofsFC()});
@@ -883,7 +887,7 @@ function toggleArea(t){
 function refreshLegend(){
   var lg=document.getElementById('legBody');
   if(!lg)return;
-  while(lg.querySelectorAll('.li.tg').length)lg.querySelectorAll('.li.tg')[0].remove();
+  while(lg.querySelectorAll('.li.tg,.relbtns').length)lg.querySelectorAll('.li.tg,.relbtns')[0].remove();
   var counts={},areas={};DATA.polys.forEach(function(p){counts[p.type]=(counts[p.type]||0)+1;if(p.area)areas[p.type]=(areas[p.type]||0)+p.area;});
   AREA_TYPES.forEach(function(t){
     if(t[0]==='roof')return; // 屋顶不进区域图例（它是户档）
@@ -894,6 +898,18 @@ function refreshLegend(){
     d.onclick=function(){toggleArea(t[0]);};
     lg.appendChild(d);
   });
+  // 亲缘关系开关（与组范围/村范围同类）
+  var r=document.createElement('div');
+  r.className='li tg relrow'+(REL_MODE?'':' off');
+  r.innerHTML='<span class="sw" style="background:#7c3aed;height:2px;border-top:2px dashed #7c3aed;background:none"></span>🧬 亲缘关系'+(REL_MODE&&G.nodes[REL_X]?'<span style="color:#1d4ed8;font-weight:700">· '+esc(G.nodes[REL_X].name)+'</span>':'');
+  r.onclick=function(){if(REL_MODE)relExit();else{setTool(null);relEnter(null);}};
+  lg.appendChild(r);
+  if(REL_MODE&&G.nodes[REL_X]){
+    var b=document.createElement('div');
+    b.className='relbtns';b.style.cssText='display:flex;gap:6px;margin:4px 0 2px 4px';
+    b.innerHTML='<button class="btn small" onclick="document.getElementById(\'relM\').classList.add(\'open\');document.getElementById(\'relBody\').classList.remove(\'hide\')">📋 亲属列表</button><button class="btn small" onclick="relAddOpen()">➕ 链接</button>';
+    lg.appendChild(b);
+  }
 }
 /* 草稿(画笔) */
 function draftFC(){
@@ -2427,37 +2443,57 @@ function rankSiblings(res,Xk){
   var bo=Object.keys(res).filter(function(k){return !res[k].virtual&&k!==Xk&&/^f,[hy]$/.test(collapse(res[k].path).join(','))&&res[k].p.sex!=='女';});
   if(bo.length>=2){bo.sort(function(a,b){return (birthOf(res[a].p)||9999)-(birthOf(res[b].p)||9999);});bo.forEach(function(k,i){res[k].name=(i===bo.length-1)?'叔叔':'伯父';});}
 }
-/* 名牌图像（本机绘制） */
-function nameIcon(text,bg,fg,bd,fs){
-  var key='n_'+bg+'_'+fg+'_'+(bd||'')+'_'+(fs||11)+'_'+text;
+/* 名牌图像（本机绘制）：主文字 + 右侧浅色小字（如"周小年 · 妻"、"①R-001 罗志明"） */
+function nameIcon(text,sub,bg,fg,bd,fs,bold){
+  var key='n_'+bg+'_'+fg+'_'+(bd||'')+'_'+(fs||11)+'_'+(bold?1:0)+'_'+text+'|'+(sub||'');
   if(map.hasImage(key))return key;
-  var pr=3,font='600 '+(fs||11)+'px -apple-system,"PingFang SC",sans-serif';
-  var c=document.createElement('canvas'),x=c.getContext('2d');x.font=font;
-  var w=Math.ceil(x.measureText(text).width)+16,h=(fs||11)+10;
-  c.width=w*pr;c.height=h*pr;x.scale(pr,pr);x.font=font;
-  x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=3;x.shadowOffsetY=1;
-  x.fillStyle=bg;x.beginPath();x.moveTo(4,0);x.lineTo(w-4,0);x.quadraticCurveTo(w,0,w,4);x.lineTo(w,h-4);x.quadraticCurveTo(w,h,w-4,h);x.lineTo(4,h);x.quadraticCurveTo(0,h,0,h-4);x.lineTo(0,4);x.quadraticCurveTo(0,0,4,0);x.fill();
+  var pr=3,f1=(bold?'700 ':'600 ')+(fs||11)+'px -apple-system,"PingFang SC",sans-serif',f2='500 '+(Math.round((fs||11)*0.85))+'px -apple-system,"PingFang SC",sans-serif';
+  var c=document.createElement('canvas'),x=c.getContext('2d');x.font=f1;
+  var w1=Math.ceil(x.measureText(text).width);x.font=f2;
+  var w2=sub?Math.ceil(x.measureText(sub).width)+6:0;
+  var w=w1+w2+18,h=(fs||11)+10;
+  c.width=w*pr;c.height=h*pr;x.scale(pr,pr);
+  x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=3;x.shadowOffsetY=1;
+  x.fillStyle=bg;x.beginPath();x.moveTo(5,0);x.lineTo(w-5,0);x.quadraticCurveTo(w,0,w,5);x.lineTo(w,h-5);x.quadraticCurveTo(w,h,w-5,h);x.lineTo(5,h);x.quadraticCurveTo(0,h,0,h-5);x.lineTo(0,5);x.quadraticCurveTo(0,0,5,0);x.fill();
   x.shadowColor='transparent';
-  if(bd){x.strokeStyle=bd;x.lineWidth=1.5;x.stroke();}
-  x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+.5);
+  if(bd){x.strokeStyle=bd;x.lineWidth=bold?2:1.5;x.stroke();}
+  x.textAlign='left';x.textBaseline='middle';x.font=f1;x.fillStyle=fg;x.fillText(text,9,h/2+.5);
+  if(sub){x.font=f2;x.fillStyle=(fg==='#fff')?'rgba(255,255,255,.85)':'#64748b';x.fillText(sub,9+w1+6,h/2+.5);}
   map.addImage(key,x.getImageData(0,0,c.width,c.height),{pixelRatio:pr});
   return key;
 }
-/* 名牌位置：户主在房屋点正上方，其他成员向两侧错开（像素偏移 → 经纬度） */
+/* 名牌位置：每户一张"户卡"——户主在最上，成员向下竖排，整张卡在该户圆点上方 */
+var REL_W=150,REL_RH=26;
 function relLayout(){
   var byH={};G.persons.forEach(function(p){(byH[p.h]=byH[p.h]||[]).push(p);});
   Object.keys(byH).forEach(function(hid){
     var ps=byH[hid].sort(function(a,b){return (a.rel==='户主'?-1:0)-(b.rel==='户主'?-1:0);});
-    var c=map.project([ps[0].lon,ps[0].lat]);
-    ps.forEach(function(p,i){
-      var ox=0,oy=-34;
-      if(i>0){var side=i%2?1:-1,col=Math.ceil(i/2);ox=side*col*52;oy=-56-(col-1)*24;}
-      var ll=map.unproject([c.x+ox,c.y+oy]);
-      p.cx=ll.lng;p.cy=ll.lat;p.ox=ox;p.oy=oy;
+    var c=map.project([ps[0].lon,ps[0].lat]),n=ps.length;
+    var top=-30-(n-1)*REL_RH;
+    var cw=0;ps.forEach(function(p){var s=relTxt(p);cw=Math.max(cw,18+p.name.length*12.5+s.length*9.5+6);}); // 户卡宽度按内容自适应
+    ps[0].cw=Math.max(100,Math.min(170,cw));
+    ps.forEach(function(p,j){
+      var y=top+j*REL_RH;
+      var ll=map.unproject([c.x,c.y+y]);
+      p.cx=ll.lng;p.cy=ll.lat;p.oy=y;
     });
+    var hw=ps[0].cw/2,tl=map.unproject([c.x-hw,c.y+top-15]),br=map.unproject([c.x+hw,c.y-30+15]);
+    ps[0].card=[[tl.lng,tl.lat],[br.lng,tl.lat],[br.lng,br.lat],[tl.lng,br.lat],[tl.lng,tl.lat]]; // 西北→东北→东南→西南
+    ps.forEach(function(p){p.card=ps[0].card;});
   });
 }
-var relCustomKeys={};
+function relTxt(p){ // 名牌上的关系小字：户主显示编号，成员显示"与户主关系"
+  if(p.rel==='户主')return (p.hno?('№'+p.hno):'户');
+  if(p.rel==='配偶')return p.sex==='男'?'夫':'妻';
+  return p.rel||'成员';
+}
+/* 二次贝塞尔曲线（地图坐标） */
+function bez(a,b){
+  var mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],L=Math.sqrt(dx*dx+dy*dy)||1e-9;
+  var k=0.18,cx=mx-dy/L*L*k,cy=my+dx/L*L*k,pts=[];
+  for(var i=0;i<=20;i++){var t=i/20,u=1-t;pts.push([u*u*a[0]+2*u*t*cx+t*t*b[0],u*u*a[1]+2*u*t*cy+t*t*b[1]]);}
+  return pts;
+}
 function refreshRel(){
   var s=map.getSource('rel');if(!s)return;
   if(!REL_MODE){s.setData({type:'FeatureCollection',features:[]});return;}
@@ -2465,47 +2501,33 @@ function refreshRel(){
   if(!REL_X){s.setData({type:'FeatureCollection',features:[]});return;}
   relLayout();
   REL_RES=relFrom(REL_X);rankSiblings(REL_RES,REL_X);
-  var X=G.nodes[REL_X],feats=[];
-  relCustomKeys={};(DATA.rels||[]).forEach(function(e){relCustomKeys[pk(e.a.h,e.a.mid)+'>'+pk(e.b.h,e.b.mid)]=1;relCustomKeys[pk(e.b.h,e.b.mid)+'>'+pk(e.a.h,e.a.mid)]=1;});
-  function line(A,B,color,label){
-    if(A.virtual||B.virtual)return;
-    feats.push({type:'Feature',geometry:{type:'LineString',coordinates:[[A.cx,A.cy],[B.cx,B.cy]]},properties:{kind:'line',color:color}});
-    if(label)feats.push({type:'Feature',geometry:{type:'Point',coordinates:[(A.cx+B.cx)/2,(A.cy+B.cy)/2]},properties:{kind:'label',img:nameIcon(label,'#fff','#475569','#e2e8f0',10)}});
-  }
-  var done={};
-  Object.keys(G.edges).forEach(function(a){
-    G.edges[a].forEach(function(e){
-      var b=e.to;if(a>b||done[a+'>'+b])return;done[a+'>'+b]=1;
-      var A=G.nodes[a],B=G.nodes[b];if(A.virtual||B.virtual)return;
-      var custom=relCustomKeys[a+'>'+b];
-      line(A,B,custom?'#7c3aed':'#94a3b8',custom?(nameOf([e.r],A,B)||''):'' );
-    });
+  var X=G.nodes[REL_X],feats=[],cards={};
+  G.persons.forEach(function(p){if(p.card&&!cards[p.h]){cards[p.h]=1;feats.push({type:'Feature',geometry:{type:'Polygon',coordinates:[p.card]},properties:{kind:'card'}});}});
+  /* 只画主体到各位亲属的连线（同户不画），线上标称呼 */
+  var labPos=[];
+  Object.keys(REL_RES).forEach(function(k){
+    var r=REL_RES[k];if(r.virtual||k===REL_X)return;
+    var P=r.p;if(P.h===X.h)return; // 同户：只标注关系，不连线
+    var pts=bez([X.cx,X.cy],[P.cx,P.cy]);
+    feats.push({type:'Feature',geometry:{type:'LineString',coordinates:pts},properties:{kind:'line'}});
+    var m=pts[10],mp=map.project(m),idx=10;
+    // 与已放置的标签挨得太近时，沿线挪到更靠近亲属的位置
+    for(var tries=0;tries<4;tries++){
+      var clash=labPos.some(function(q){var dx=q[0]-mp.x,dy=q[1]-mp.y;return dx*dx+dy*dy<44*44;});
+      if(!clash)break;
+      idx=Math.min(19,idx+3);m=pts[idx];mp=map.project(m);
+    }
+    labPos.push([mp.x,mp.y]);
+    feats.push({type:'Feature',geometry:{type:'Point',coordinates:m},properties:{kind:'label',img:nameIcon(r.name,'','#ffffff','#4338ca','#c4b5fd',10,1)}});
   });
-  /* 自动推断：兄弟姐妹 / 堂表亲（相对主体路径同源） */
-  var keys=Object.keys(REL_RES).filter(function(k){return !REL_RES[k].virtual;});
-  function sibKind(path){ // 返回 'sib'|'sis'|'cB'|'cS'|null（以折叠后的路径判断）
-    var p=collapse(path),n=p.length,last=p[n-1];
-    if(n===1&&'hyjme'.indexOf(last)>=0)return (last==='h'||last==='y')?'sib':'sis';
-    if(n===2&&'fmWH'.indexOf(p[0])>=0&&'hyjme'.indexOf(last)>=0)return (last==='h'||last==='y')?'sib':'sis'; // 两个舅舅/两个伯父…互为兄弟
-    if(n===2&&'fm'.indexOf(p[0])>=0&&(last==='s'||last==='d'))return last==='s'?'sib':'sis';
-    if(n===3&&'fm'.indexOf(p[0])>=0&&'hyjme'.indexOf(p[1])>=0&&(last==='s'||last==='d'))return (p[0]==='f'&&(p[1]==='h'||p[1]==='y'))?'cB':'cS';
-    return null;
-  }
-  for(var i=0;i<keys.length;i++)for(var j=i+1;j<keys.length;j++){
-    var a=keys[i],b=keys[j],ra=REL_RES[a].path,rb=REL_RES[b].path;
-    if(collapse(ra).join()!==collapse(rb).join())continue; // 路径相同（如都是母亲的哥哥）才互为同辈
-    var ka=sibKind(ra),kb=sibKind(rb);if(!ka||ka!==kb)continue;
-    if(done[a+'>'+b]||done[b+'>'+a])continue;done[a+'>'+b]=1;
-    var A=G.nodes[a],B=G.nodes[b],lab={sib:'兄弟',sis:'姐妹',cB:'堂亲',cS:'表亲'}[ka];
-    line(A,B,'#f59e0b',lab);
-  }
-  keys.forEach(function(k){
-    var r=REL_RES[k],p=r.p,isX=(k===REL_X);
-    feats.push({type:'Feature',geometry:{type:'Point',coordinates:[p.cx,p.cy]},properties:{kind:'node',img:nameIcon(p.name,isX?'#2563eb':'#fff',isX?'#fff':'#0f172a',isX?'#fff':'#94a3b8',12),off:[0,0],k:k,name:p.name}});
-    if(!isX)feats.push({type:'Feature',geometry:{type:'Point',coordinates:[p.cx,p.cy]},properties:{kind:'tag',img:nameIcon(r.name,'#10b981','#fff','',10),off:[0,21],k:k}});
+  /* 名牌：主体蓝色；户主加粗带编号；成员带关系 */
+  G.persons.forEach(function(p){
+    if(!p.card)return;
+    var isX=(p.k===REL_X),isOwner=(p.rel==='户主');
+    feats.push({type:'Feature',geometry:{type:'Point',coordinates:[p.cx,p.cy]},properties:{kind:'node',img:nameIcon(p.name,relTxt(p),isX?'#2563eb':'#ffffff',isX?'#fff':'#0f172a',isX?'#1d4ed8':(isOwner?'#475569':'#cbd5e1'),12,isX||isOwner),off:[0,0],k:p.k,name:p.name}});
   });
   s.setData({type:'FeatureCollection',features:feats});
-  renderRelPanel();
+  renderRelPanel();refreshLegend();
 }
 function renderRelPanel(){
   var X=G.nodes[REL_X];if(!X)return;
@@ -2533,47 +2555,56 @@ function relGo(k){
 }
 function relSetX(k){
   if(!G.nodes[k]||G.nodes[k].virtual)return;
+  if(k===REL_X){ // 再点一次主体：打开亲属列表
+    document.getElementById('relM').classList.add('open');document.getElementById('relBody').classList.remove('hide');
+    return;
+  }
   REL_X=k;buildGraph();refreshRel();
   var p=G.nodes[k];if(p)map.panTo([p.cx,p.cy]);
+  document.getElementById('relM').classList.remove('open');
 }
 function relEnter(k){
   buildGraph();
   REL_X=k||null;REL_MODE=true;
-  document.getElementById('btnRel').classList.add('on');
   map.setPaintProperty('houses-dot','icon-opacity',0);
   map.setPaintProperty('houses-tick','icon-opacity',0);
-  document.getElementById('relM').classList.add('open');
-  document.getElementById('relBody').classList.remove('hide');
+  document.getElementById('relM').classList.remove('open');
+  document.getElementById('legend').classList.remove('folded');
+  document.getElementById('legend').classList.add('relmode');
+  document.querySelector('#legend .lhead').firstChild.textContent='🧬 亲缘关系 ';
   refreshRel();
-  if(k){var p=G.nodes[k];if(p)map.flyTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),16.8),duration:800});}
-  else if(G.persons.length){var bb=new maplibregl.LngLatBounds();G.persons.forEach(function(p){bb.extend([p.lon,p.lat]);});try{map.fitBounds(bb,{padding:120,duration:800,maxZoom:17});}catch(e){}}
-  showHint('点地图上的名牌切换主体');
+  if(k){ // 以主体为中心取景，整户卡和左侧面板都不被遮挡
+    var X=G.nodes[k],bb=new maplibregl.LngLatBounds();bb.extend([X.lon,X.lat]);
+    Object.keys(REL_RES).forEach(function(q){var r=REL_RES[q].p;if(!r.virtual)bb.extend([r.lon,r.lat]);});
+    map.fitBounds(bb,{padding:relPad(),duration:800,maxZoom:17.5});
+  }
+  else if(G.persons.length){var bb=new maplibregl.LngLatBounds();G.persons.forEach(function(p){bb.extend([p.lon,p.lat]);});try{map.fitBounds(bb,{padding:relPad(),duration:800,maxZoom:17});}catch(e){}}
+  showHint('点名牌切换主体；再点一次主体可看亲属列表');
 }
 function relExit(){
   REL_MODE=false;REL_X=null;
-  document.getElementById('btnRel').classList.remove('on');
   document.getElementById('relM').classList.remove('open');
+  document.getElementById('legend').classList.remove('relmode');
+  document.querySelector('#legend .lhead').firstChild.textContent='图例 ';
   document.getElementById('relAdd').classList.remove('open');
   map.setPaintProperty('houses-dot','icon-opacity',1);
   map.setPaintProperty('houses-tick','icon-opacity',1);
-  refreshRel();showHint('');
+  refreshRel();refreshLegend();showHint('');
 }
+function relPad(){var w=window.innerWidth;return w<700?{top:120,bottom:150,left:190,right:40}:{top:120,bottom:120,left:230,right:60};} // 取景时避开左侧面板
 function relToggleBody(){document.getElementById('relBody').classList.toggle('hide');document.getElementById('relFold').textContent=document.getElementById('relBody').classList.contains('hide')?'展开':'收起';}
 function relFit(){
   var bb=new maplibregl.LngLatBounds();
   Object.keys(REL_RES||{}).forEach(function(k){var p=REL_RES[k].p;if(!p.virtual)bb.extend([p.lon,p.lat]);});
-  if(!bb.isEmpty())map.fitBounds(bb,{padding:100,duration:800,maxZoom:17.5});
+  if(!bb.isEmpty())map.fitBounds(bb,{padding:relPad(),duration:800,maxZoom:17.5});
 }
 function relFromHouse(hid){
   closeCard();buildGraph();
   var own=G.persons.filter(function(p){return p.h===hid&&p.rel==='户主';})[0];
   relEnter(own?own.k:null);
 }
-document.getElementById('btnRel').onclick=function(){
-  if(REL_MODE)relExit();else{setTool(null);relEnter(null);}
-};
+
 map.on('click','rel-nodes',function(e){if(e.features&&e.features.length){e.preventDefault();relSetX(e.features[0].properties.k);}});
-map.on('click','rel-tags',function(e){if(e.features&&e.features.length){e.preventDefault();relSetX(e.features[0].properties.k);}});
 map.on('zoomend',function(){if(REL_MODE)refreshRel();});
 map.on('moveend',function(){if(REL_MODE)refreshRel();});
 /* 添加关系 */
@@ -2616,7 +2647,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.0';
+window.__VER='v4.1';
 </script>
 </body>
 </html>
