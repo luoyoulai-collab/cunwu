@@ -229,6 +229,15 @@ table.st th{background:#f1f5f9}
 #legend.relmode .li:not(.relrow){display:none}
 #legend.relmode .sep{display:none}
 #legend.relmode{max-height:none;overflow:visible}
+#locBar{position:absolute;left:12px;right:12px;bottom:72px;z-index:19;background:rgba(255,255,255,.96);border-radius:12px;padding:10px 12px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none}
+#locBar.open{display:block}
+#locBar .lb-row{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+#locBar .lb-row:first-child{margin-top:0}
+#locBar .lb-me{color:#1d4ed8;font-weight:700}
+#locBar .lb-me small{font-weight:400;color:#64748b;margin-left:4px}
+#locBar .lb-near{background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:5px 10px;font-weight:600}
+#locBar .lb-x{margin-left:auto;border:none;background:#f1f5f9;color:#64748b;border-radius:8px;width:28px;height:28px;cursor:pointer}
+#btnLoc.on{background:#dbeafe;border-color:#3b82f6}
 #legend .lhead{font-weight:700;color:#334155;cursor:pointer;user-select:none;padding-bottom:2px}
 #legend.folded .lhead{padding-bottom:0}
 #legend.folded #legBody{display:none}
@@ -286,7 +295,7 @@ table.st th{background:#f1f5f9}
   </div>
   <button class="btn ghost icon" id="btnStats" title="统计">📊</button>
   <button class="btn ghost icon" id="btnData" title="数据管理">💾</button>
-  <button class="btn ghost icon" id="btnLoc" title="定位到我所在位置">📍</button>
+  <button class="btn ghost icon" id="btnLoc" title="GPS 定位：回到我所在位置，就近填写农户信息">📍</button>
   <button class="btn ghost" id="uChip" style="display:none" onclick="uSheet()">👤 <span id="uName">—</span></button>
 </div>
 
@@ -305,6 +314,7 @@ table.st th{background:#f1f5f9}
   </div>
 </div>
 
+<div id="locBar"></div>
 <div id="hint"></div>
 
 <!-- 点击空白处弹出的新增标记按钮 -->
@@ -326,7 +336,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.1 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.2 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -566,6 +576,13 @@ map.on('load',function(){
   map.addLayer({id:'houses-dot',type:'symbol',source:'houses',layout:{'icon-image':['image',['concat','h_',['get','txt']]],'icon-size':fExpr,'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'},paint:{'icon-opacity':1}});
   // 亲缘关系（v4.0）：关系模式下的虚线/名牌/称呼标签，全部画在地图画布里
   map.addSource('rel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  // 我的位置：精度圈 + 蓝点（v4.2 现场定位）
+  map.addSource('me',{type:'geojson',data:emptyFC()});
+  var mpp=40075016.686*Math.cos((VILLAGE[1]||27.7)*Math.PI/180); // 该纬度的"赤道周长"投影，用于米→像素换算
+  map.addLayer({id:'me-acc',type:'circle',source:'me',paint:{'circle-radius':['*',['/',['get','acc'],mpp/256],['^',2,['zoom']]],'circle-color':'#3b82f6','circle-opacity':.15,'circle-pitch-alignment':'map'}});
+  map.addLayer({id:'me-halo',type:'circle',source:'me',paint:{'circle-radius':19,'circle-color':'#3b82f6','circle-opacity':.3}});
+  map.addLayer({id:'me-dot',type:'circle',source:'me',paint:{'circle-radius':10.5,'circle-color':'#ffffff'}});
+  map.addLayer({id:'me-core',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2563eb'}});
   map.addLayer({id:'rel-card-f',type:'fill',source:'rel',filter:['==',['get','kind'],'card'],paint:{'fill-color':'#ffffff','fill-opacity':.92}},'lab');
   map.addLayer({id:'rel-card-l',type:'line',source:'rel',filter:['==',['get','kind'],'card'],paint:{'line-color':'#94a3b8','line-width':1.5}},'lab');
   map.addLayer({id:'rel-lines',type:'line',source:'rel',filter:['==',['get','kind'],'line'],paint:{'line-color':'#7c3aed','line-width':2,'line-dasharray':[4,3],'line-opacity':.9}},'lab');
@@ -603,13 +620,103 @@ function goHome(){
   }
 }
 function pitchTo(p){map.easeTo({pitch:p,duration:600});}
-document.getElementById('btnLoc').onclick=function(){
+/* ============ 📍 现场定位（v4.2）：走到村民家→点一下回到我的位置→就近填户 ============ */
+var LOC={on:false,watch:null,pos:null,lastTs:0};
+function meFC(){
+  if(!LOC.pos)return emptyFC();
+  var p=LOC.pos;
+  return {type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]},properties:{acc:Math.max(5,p.acc||10)}}]};
+}
+function locStop(){
+  LOC.on=false;
+  if(LOC.watch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(LOC.watch);
+  LOC.watch=null;
+  var s=map.getSource('me');if(s)s.setData(emptyFC());
+  document.getElementById('locBar').classList.remove('open');
+  document.getElementById('btnLoc').classList.remove('on');
+  if(LOC.legFold!=null){ // 恢复定位前的图例折叠状态
+    document.getElementById('legend').classList.toggle('folded',LOC.legFold);
+    document.getElementById('legArrow').textContent=LOC.legFold?'▸':'▾';LOC.legFold=null;
+  }
+}
+function locDist(h){ // 米
+  var R=6371000,dLat=(h.lat-LOC.pos.lat)*Math.PI/180,dLon=(h.lon-LOC.pos.lon)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(LOC.pos.lat*Math.PI/180)*Math.cos(h.lat*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function locNearest(){
+  if(!LOC.pos)return null;
+  var best=null;
+  DATA.houses.forEach(function(h){var d=locDist(h);if(!best||d<best.d)best={h:h,d:d};});
+  return best;
+}
+function locRenderBar(){
+  var b=document.getElementById('locBar'),p=LOC.pos;if(!p)return;
+  var canEdit=(ROLE==='admin'||ROLE==='wl');
+  var near=locNearest();
+  var nearTxt=(near&&near.d<=80)?('<span class="lb-near" onclick="locOpenNear()">最近：'+esc((near.h.owner||near.h.no||'未命名'))+(near.h.no?' ('+esc(near.h.no)+')':'')+' · '+Math.round(near.d)+'米 ›</span>'):'<span style="color:#94a3b8">附近80米内没有农户标记</span>';
+  b.innerHTML='<div class="lb-row"><span class="lb-me">📍 我在这里 <small>精度±'+Math.round(p.acc||10)+'米'+((p.acc||10)>50?' · 信号弱，走到空旷处更准':'')+'</small></span><button class="lb-x" onclick="locStop()">✕</button></div>'+
+    '<div class="lb-row">'+nearTxt+'</div>'+
+    '<div class="lb-row" style="gap:8px;flex-wrap:wrap">'+
+      (canEdit?'<button class="btn pri small" onclick="locNewHere()">➕ 在此新建户</button>':'')+
+      '<button class="btn small" onclick="locGoMe()">🎯 回到我</button>'+
+      '<button class="btn small" onclick="locRefresh()">🔄 重新定位</button>'+
+    '</div>';
+  if(!b.classList.contains('open')){ // 现场条出现时收起图例，避免遮挡
+    var lg=document.getElementById('legend');
+    LOC.legFold=lg.classList.contains('folded');
+    lg.classList.add('folded');document.getElementById('legArrow').textContent='▸';
+  }
+  b.classList.add('open');
+}
+function locUpdate(pos){
+  var c=pos.coords;
+  // 平滑：位置跳动小于 3 米且距上次不到 3 秒时不重绘
+  var fresh={lon:c.longitude,lat:c.latitude,acc:c.accuracy||10};
+  if(LOC.pos){
+    var old=LOC.pos,R=6371000,dy=(fresh.lat-old.lat)*Math.PI/180*R,dx=(fresh.lon-old.lon)*Math.PI/180*R*Math.cos(old.lat*Math.PI/180);
+    if(Math.sqrt(dx*dx+dy*dy)<3&&Date.now()-LOC.lastTs<3000)return;
+  }
+  LOC.pos=fresh;LOC.lastTs=Date.now();
+  var s=map.getSource('me');if(s)s.setData(meFC());
+  locRenderBar();
+}
+function locGoMe(){
+  if(!LOC.pos){locStart();return;}
+  map.flyTo({center:[LOC.pos.lon,LOC.pos.lat],zoom:Math.max(map.getZoom(),18.4),pitch:0,bearing:0,duration:900});
+}
+function locStart(){
   if(!navigator.geolocation){showHint('此浏览器不支持定位');return;}
-  showHint('正在获取位置…');
+  showHint('正在获取 GPS 位置…');
   navigator.geolocation.getCurrentPosition(function(pos){
-    map.flyTo({center:[pos.coords.longitude,pos.coords.latitude],zoom:17.5,duration:1500});
-    showHint('已定位到当前位置');
-  },function(){showHint('定位失败，请检查是否允许定位权限');},{enableHighAccuracy:true});
+    LOC.on=true;
+    document.getElementById('btnLoc').classList.add('on');
+    locUpdate(pos);locGoMe();
+    if(LOC.watch==null){
+      LOC.watch=navigator.geolocation.watchPosition(function(p){if(LOC.on)locUpdate(p);},function(){},{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+    }
+    showHint('');
+  },function(e){
+    showHint(e&&e.code===1?'未授权定位：请在手机设置里允许 Safari 访问位置':'定位失败，请到空旷处再试');
+  },{enableHighAccuracy:true,maximumAge:3000,timeout:12000});
+}
+function locRefresh(){LOC.pos=null;var s=map.getSource('me');if(s)s.setData(emptyFC());locStart();}
+function locNewHere(){
+  if(!LOC.pos){showHint('还没定位到位置');return;}
+  if(ROLE!=='admin'&&ROLE!=='wl'){showHint('当前身份无此权限');return;}
+  var h=newHouse(LOC.pos.lon,LOC.pos.lat);
+  DATA.houses.push(h);save();redrawAll();
+  openDrawer(h.id,true);
+  showHint('已用当前位置新建一户，填写后点保存');
+}
+function locOpenNear(){
+  var n=locNearest();if(!n)return;
+  if(ROLE==='admin'||ROLE==='wl')openDrawer(n.h.id,false);
+  else openCard(n.h.id);
+}
+document.getElementById('btnLoc').onclick=function(){
+  if(LOC.on&&LOC.pos){locGoMe();return;} // 已定位：点一下回到我
+  locStart();
 };
 
 /* ============ 工具模式切换 ============ */
@@ -2647,7 +2754,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.1';
+window.__VER='v4.2';
 </script>
 </body>
 </html>
