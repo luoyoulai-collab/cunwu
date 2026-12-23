@@ -350,7 +350,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.3 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.3.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -2614,7 +2614,7 @@ function nameIcon(text,sub,bg,fg,bd,fs,bold){
   var w1=Math.ceil(x.measureText(text).width);x.font=f2;var w2=sub?Math.ceil(x.measureText(sub).width)+6:0;
   var w=w1+w2+18,h=(fs||11)+10;
   c.width=w*pr;c.height=h*pr;x.scale(pr,pr);
-  x.fillStyle=bg;x.beginPath();x.moveTo(h/2,0);x.lineTo(w-h/2,0);x.arc(w-h/2,h/2,h/2,0,Math.PI*2);x.arc(h/2,h/2,h/2,0,Math.PI*2);x.fill(); // 椭圆
+  x.fillStyle=bg;x.beginPath();x.arc(w-h/2,h/2,h/2,-Math.PI/2,Math.PI/2);x.lineTo(h/2,h);x.arc(h/2,h/2,h/2,Math.PI/2,Math.PI*1.5);x.closePath();x.fill(); // 完整椭圆（两端半圆+中间矩形连成一体）
   x.textAlign='left';x.textBaseline='middle';x.font=f1;x.fillStyle=fg;x.fillText(text,9,h/2+.5);
   if(sub){x.font=f2;x.fillStyle=(fg==='#fff')?'rgba(255,255,255,.85)':'#64748b';x.fillText(sub,9+w1+6,h/2+.5);}
   map.addImage(key,x.getImageData(0,0,c.width,c.height),{pixelRatio:pr});
@@ -2748,18 +2748,12 @@ function relEnter(k){
   document.getElementById('legend').classList.remove('folded');
   document.getElementById('legend').classList.add('relmode');
   refreshRel();
-  if(k){ // 以主体为中心取景，整户卡和左侧面板都不被遮挡
-    var X=G.nodes[k],bb=new maplibregl.LngLatBounds();bb.extend([X.lon,X.lat]);
-    Object.keys(REL_RES).forEach(function(q){var r=REL_RES[q].p;if(!r.virtual)bb.extend([r.lon,r.lat]);});
-    map.fitBounds(bb,{padding:relPad(),duration:800,maxZoom:17.5});
-    map.once('moveend',function(){ // 取景后把主体挪到可视区（避开左侧图例）中心
-      if(!REL_MODE||REL_X!==k)return;
-      var X=G.nodes[k],c=map.getContainer(),pad=relPad();
-      var p=map.project([X.lon,X.lat]),tx=c.clientWidth*0.62,ty=pad.top+(c.clientHeight-pad.top-pad.bottom)*0.28; // 主体落在图例右上方的可视区
-      map.panBy([-Math.round(p.x-tx),-Math.round(p.y-ty)],{duration:500});
-    });
+  if(k){ // 不改动用户正在观察的视角；只有主体完全在屏幕外时才轻轻移过去
+    var X=G.nodes[k],c=map.getContainer(),p=map.project([X.lon,X.lat]);
+    if(p.x<40||p.y<80||p.x>c.clientWidth-40||p.y>c.clientHeight-40)map.easeTo({center:[X.lon,X.lat],duration:600});
   }
-  else if(G.persons.length){var bb=new maplibregl.LngLatBounds();G.persons.forEach(function(p){bb.extend([p.lon,p.lat]);});try{map.fitBounds(bb,{padding:relPad(),duration:800,maxZoom:17});}catch(e){}}
+  // 从图例开关进入：保持当前视角，默认以第一个户主为主体
+
   showHint('点名牌切换主体；再点一次主体可看亲属列表');
 }
 function relExit(){
@@ -2826,7 +2820,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.3';
+window.__VER='v4.3.1';
 </script>
 </body>
 </html>
