@@ -105,6 +105,18 @@ table.st th,table.st td{border:1px solid var(--line);padding:6px 8px;text-align:
 table.st th{background:#f1f5f9}
 /* ===== 标记样式 ===== */
 /* 居民圆点自 v3.9 起由地图图层绘制（见 ensureIcons），不再使用浮层样式 */
+#detM{align-items:flex-end}
+.det-panel{max-height:none;width:100%}
+.det-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:14px;cursor:pointer;font-family:inherit;color:#1e3a8a}
+.det-btn .ic{font-size:26px;line-height:1}
+.det-btn b{font-size:15px}
+.det-btn small{font-size:11px;color:#64748b;font-weight:400}
+.det-btn.warn{border-color:#fecaca;background:#fef2f2;color:#991b1b}
+.det-btn:active{transform:scale(.97)}
+#delBar{position:absolute;left:50%;transform:translateX(-50%);bottom:74px;z-index:21;display:none;align-items:center;gap:10px;background:#991b1b;color:#fff;border-radius:999px;padding:6px 6px 6px 14px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;max-width:calc(100% - 24px)}
+#delBar.open{display:flex}
+#delBar button{border:none;background:#fff;color:#991b1b;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+#btnDetect.del{background:#fee2e2;border-color:#ef4444;color:#991b1b}
 /* 亲缘关系：胶囊列表 */
 #relLayer{position:absolute;left:0;top:0;right:0;bottom:0;z-index:15;pointer-events:none;overflow:hidden}
 .rlist{position:absolute;pointer-events:auto;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
@@ -327,6 +339,15 @@ table.st th{background:#f1f5f9}
   </div>
 </div>
 
+<div id="delBar"><span>🗑️ 快速删除模式 · 点屋顶框即删</span><button onclick="delExit()">✕ 退出删除模式</button></div>
+<div id="detM" class="sheet"><div class="mpanel det-panel">
+  <h3 style="margin-bottom:10px">🔍 屋顶识别 <button class="btn small" onclick="document.getElementById('detM').classList.remove('open')" style="float:right">关闭</button></h3>
+  <div style="display:flex;gap:10px">
+    <button class="det-btn" onclick="detConfirm()"><span class="ic">✅</span><b>确认识别</b><small>识别当前屏幕内的屋顶并标记</small></button>
+    <button class="det-btn warn" onclick="detDelMode()"><span class="ic">🗑️</span><b>批量删除</b><small>进入后点识别框即可删除</small></button>
+  </div>
+  <p style="font-size:11px;color:#94a3b8;margin-top:10px">批量删除只对自动识别、且没有填写过信息的屋顶框直接删除；您填过信息、拖动过或手动添加的会先询问确认。</p>
+</div></div>
 <div id="relLayer"></div>
 <div id="locBar"></div>
 <div id="hint"></div>
@@ -350,7 +371,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.3.1 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.4 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -580,7 +601,6 @@ var map=new maplibregl.Map({
   },layers:[{id:'sat',type:'raster',source:'sat'},{id:'lab',type:'raster',source:'lab',paint:{'raster-opacity':0.9}}]},
   center:VILLAGE,zoom:14.2,pitch:0,bearing:0,attributionControl:false,maxZoom:19.5
 });
-map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
 map.addControl(new maplibregl.ScaleControl({maxWidth:100}),'bottom-right');
 function emptyFC(){return {type:'FeatureCollection',features:[]};}
 map.on('load',function(){
@@ -835,6 +855,7 @@ function drawRoofLabel(h){
   var mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat(pos).addTo(map);
   mk.on('dragend',function(){ // 拖动编号标签 = 整体平移屋顶
     var ll=mk.getLngLat();
+    h.moved=1;
     if(h.ring){var dx=ll.lng-h.lon,dy=ll.lat-h.lat;h.ring=h.ring.map(function(p){return [p[0]+dx,p[1]+dy];});h.lon=ll.lng;h.lat=ll.lat;}
     else{var w=h.bbox[2]-h.bbox[0],ht=h.bbox[3]-h.bbox[1];h.bbox=[ll.lng-w/2,ll.lat-ht/2,ll.lng+w/2,ll.lat+ht/2];h.lon=ll.lng;h.lat=ll.lat;}
     save();drawRoofs();
@@ -917,7 +938,7 @@ function hsUp(){
   if(dragH.moved&&h){
     if(ROLE!=='admin'&&ROLE!=='wl'){h.lon=dragH.lon;h.lat=dragH.lat;refreshHouses();showHint('当前身份无编辑权限');}
     else{
-      save();
+      h.moved=1;save();
       var c=document.getElementById('f_coord');if(c&&editing&&editing.id===h.id)c.value=h.lon.toFixed(6)+', '+h.lat.toFixed(6);
     }
     lastDragT=Date.now();
@@ -953,9 +974,6 @@ function roofsFC(){
   return {type:'FeatureCollection',features:f};
 }
 function drawRoofs(){var s=map.getSource('roofs');if(s)s.setData(roofsFC());}
-map.on('click','roofs-f',function(e){
-  var f=e.features[0];if(f)openCard(f.properties.id);
-});
 /* 区域 GeoJSON */
 function areasFC(){
   var f=DATA.polys.map(function(p){
@@ -1186,10 +1204,60 @@ function bboxOf(polyId){
   p.ring.forEach(function(pt){w=Math.min(w,pt[0]);e=Math.max(e,pt[0]);s=Math.min(s,pt[1]);n=Math.max(n,pt[1]);});
   return [w,s,e,n];
 }
-document.getElementById('btnDetect').onclick=function(){
+/* ============ 🔍 屋顶识别（v4.4）：先选"确认识别 / 批量删除"，快速删除模式只一键删纯自动识别框 ============ */
+var DELMODE=false,delCount=0;
+function isEdited(h){ // 自动识别后用户是否动过（填过信息、拖过位置、描过屋顶）
+  if(!h.auto)return true;
+  if(h.moved||h.no||h.owner||h.label||h.note||h.group)return true;
+  if(h.tags&&h.tags.length)return true;
+  if(h.subsidies&&h.subsidies.length)return true;
+  if(h.biz&&h.biz.type&&h.biz.type!=='none')return true;
+  return (h.members||[]).some(function(m){return m.name||m.idcard||m.age!==''&&m.age!=null||m.job||m.politics&&m.politics!=='群众'||m.health&&m.health!=='健康'||m.income;});
+}
+function runDetect(){
   var b=map.getBounds();
   detectRoofs([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]);
+}
+function delToggle(on){
+  DELMODE=on;
+  document.getElementById('delBar').classList.toggle('open',on);
+  document.getElementById('btnDetect').classList.toggle('del',on);
+  if(on){delCount=0;showHint('🗑️ 快速删除：点识别出来的屋顶框即可删除（填过信息或手动添加的会先确认）');}
+  else showHint(delCount?('已退出删除模式，共删除 '+delCount+' 个识别框'):'已退出删除模式');
+}
+document.getElementById('btnDetect').onclick=function(){
+  if(DELMODE){delToggle(false);runDetect();return;} // 删除模式下再点识别 = 退出并重新识别
+  document.getElementById('detM').classList.add('open');
 };
+document.getElementById('detM').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+function detConfirm(){document.getElementById('detM').classList.remove('open');runDetect();}
+function detDelMode(){document.getElementById('detM').classList.remove('open');delToggle(true);}
+function delExit(){delToggle(false);}
+function delRoof(id){
+  var h=findH(id);if(!h)return;
+  var isAuto=(h.auto&&!isEdited(h));
+  if(!isAuto){ // 用户修改过 / 手动添加：二次确认
+    if(ROLE!=='admin'){showHint('当前身份无删除权限');return;}
+    var nm=h.owner||h.no||'该屋顶';
+    if(!confirm('「'+nm+'」'+(h.auto?'已填写过信息':'是手动添加的')+'，确定删除吗？'))return;
+    DATA.houses=DATA.houses.filter(function(x){return x.id!==id;});
+    save();removeMarker(id);drawRoofs();closeCard();
+    showHint('已删除「'+nm+'」');
+    return;
+  }
+  DATA.houses=DATA.houses.filter(function(x){return x.id!==id;});
+  delCount++;save();removeMarker(id);drawRoofs();closeCard();
+  showHint('🗑️ 已删除识别框（本模式共 '+delCount+' 个）· 点「退出」结束');
+}
+map.on('click','roofs-f',function(e){
+  var f=e.features[0];if(!f)return;
+  if(DELMODE){delRoof(f.properties.id);return;}
+  openCard(f.properties.id);
+});
+map.on('click','houses-dot',function(e){
+  if(DELMODE&&e.features&&e.features.length){e.preventDefault();delRoof(e.features[0].properties.id);}
+});
+
 function detectInPoly(id){var b=bboxOf(id);document.getElementById('areaInfo').classList.remove('open');if(b)detectRoofs(b);}
 function detectRoofs(bb){
   var gx0=Math.floor(lon2px(bb[0],TZ)/256),gx1=Math.floor(lon2px(bb[2],TZ)/256);
@@ -1235,10 +1303,10 @@ function detectRoofs(bb){
           });
           if(dup){skip++;return;}
           var h=newHouse((bx[0]+bx[2])/2,(bx[1]+bx[3])/2);
-          h.bbox=bx;DATA.houses.push(h);added++;
+          h.bbox=bx;h.auto=1;DATA.houses.push(h);added++;
         });
         save();redrawAll();
-        showHint('✅ 识别出 '+added+' 个屋顶'+(skip?('，跳过 '+skip+' 个已有标记'):'')+'；点框填写编号/户主；误框点开→删除');
+        showHint('✅ 识别出 '+added+' 个屋顶'+(skip?('，跳过 '+skip+' 个已有标记'):'')+'；点框填写编号/户主；要清理误框：再点「识别」→批量删除');
       }catch(err){showHint('识别失败：'+err.message);}
     },30);
   });
@@ -2820,7 +2888,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.3.1';
+window.__VER='v4.4';
 </script>
 </body>
 </html>
