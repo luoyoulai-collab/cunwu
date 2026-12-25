@@ -115,7 +115,14 @@ table.st th{background:#f1f5f9}
 .det-btn:active{transform:scale(.97)}
 #delBar{position:absolute;left:50%;transform:translateX(-50%);bottom:74px;z-index:21;display:none;align-items:center;gap:10px;background:#991b1b;color:#fff;border-radius:999px;padding:6px 6px 6px 14px;font-size:12px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;max-width:calc(100% - 24px)}
 #delBar.open{display:flex}
-#delBar button{border:none;background:#fff;color:#991b1b;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+#delBar button{border:none;background:#fff;color:#991b1b;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#delBar .undoBtn{display:none;background:#fef3c7;color:#92400e}
+#delBar.undo .undoBtn{display:inline-block}
+#delBar #btnLasso{background:#fee2e2;border:1px solid #fca5a5}
+#delBar #btnLasso.on{background:#fde68a;border-color:#f59e0b;color:#78350f}
+#delBar .exitBtn{background:#fff}
+#lasso{position:absolute;display:none;z-index:40;border:2px dashed #ef4444;background:rgba(239,68,68,.14);border-radius:4px;pointer-events:none}
+#lasso span{position:absolute;left:6px;top:6px;background:#ef4444;color:#fff;font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap}
 #btnDetect.del{background:#fee2e2;border-color:#ef4444;color:#991b1b}
 /* 亲缘关系：胶囊列表 */
 #relLayer{position:absolute;left:0;top:0;right:0;bottom:0;z-index:15;pointer-events:none;overflow:hidden}
@@ -339,14 +346,16 @@ table.st th{background:#f1f5f9}
   </div>
 </div>
 
-<div id="delBar"><span>🗑️ 快速删除模式 · 点屋顶框即删</span><button onclick="delExit()">✕ 退出删除模式</button></div>
+<div id="delBar"><span id="delMsg">🗑️ 快速删除 · 点屋顶框即删</span><button class="undoBtn" onclick="delUndo()">↩️ 撤销</button><button id="btnLasso" onclick="lassoToggle(!LASSO.on)">▭ 框选</button><button class="exitBtn" onclick="delExit()">✕ 退出</button></div>
+<div id="lasso"></div>
 <div id="detM" class="sheet"><div class="mpanel det-panel">
   <h3 style="margin-bottom:10px">🔍 屋顶识别 <button class="btn small" onclick="document.getElementById('detM').classList.remove('open')" style="float:right">关闭</button></h3>
   <div style="display:flex;gap:10px">
-    <button class="det-btn" onclick="detConfirm()"><span class="ic">✅</span><b>确认识别</b><small>识别当前屏幕内的屋顶并标记</small></button>
-    <button class="det-btn warn" onclick="detDelMode()"><span class="ic">🗑️</span><b>批量删除</b><small>进入后点识别框即可删除</small></button>
+    <button class="det-btn" onclick="detConfirm()"><span class="ic">✅</span><b>识别当前屏幕</b><small>识别屏幕范围内的屋顶并标记</small></button>
+    <button class="det-btn" onclick="detLasso()"><span class="ic">✂️</span><b>框选识别</b><small>拖一个框，只识别框内屋顶</small></button>
+    <button class="det-btn warn" onclick="detDelMode()"><span class="ic">🗑️</span><b>批量删除</b><small>点框即删，或拉框批量删</small></button>
   </div>
-  <p style="font-size:11px;color:#94a3b8;margin-top:10px">批量删除只对自动识别、且没有填写过信息的屋顶框直接删除；您填过信息、拖动过或手动添加的会先询问确认。</p>
+  <p style="font-size:11px;color:#94a3b8;margin-top:10px">批量删除作用于屋顶框（自动识别或手动描的），手动新增的标记点不受影响；删错可点「↩️ 撤销」恢复。</p>
 </div></div>
 <div id="relLayer"></div>
 <div id="locBar"></div>
@@ -371,7 +380,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.4 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.5 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -1204,51 +1213,115 @@ function bboxOf(polyId){
   p.ring.forEach(function(pt){w=Math.min(w,pt[0]);e=Math.max(e,pt[0]);s=Math.min(s,pt[1]);n=Math.max(n,pt[1]);});
   return [w,s,e,n];
 }
-/* ============ 🔍 屋顶识别（v4.4）：先选"确认识别 / 批量删除"，快速删除模式只一键删纯自动识别框 ============ */
-var DELMODE=false,delCount=0;
-function isEdited(h){ // 自动识别后用户是否动过（填过信息、拖过位置、描过屋顶）
+/* ============ 🔍 屋顶识别 v4.5：点选/框选 识别与删除；删除不确认但可撤销 ============ */
+var DELMODE=false,delCount=0,DEL_LAST=null,DEL_TIMER=null;
+function isAutoBox(h){return !!(h.auto&&h.bbox&&!isEdited(h));}
+function isEdited(h){ // 自动识别后用户是否动过（填过信息、拖过位置）
   if(!h.auto)return true;
   if(h.moved||h.no||h.owner||h.label||h.note||h.group)return true;
   if(h.tags&&h.tags.length)return true;
   if(h.subsidies&&h.subsidies.length)return true;
   if(h.biz&&h.biz.type&&h.biz.type!=='none')return true;
-  return (h.members||[]).some(function(m){return m.name||m.idcard||m.age!==''&&m.age!=null||m.job||m.politics&&m.politics!=='群众'||m.health&&m.health!=='健康'||m.income;});
+  return (h.members||[]).some(function(m){return m.name||m.idcard||(m.age!==''&&m.age!=null)||m.job||(m.politics&&m.politics!=='群众')||(m.health&&m.health!=='健康')||m.income;});
 }
-function runDetect(){
-  var b=map.getBounds();
-  detectRoofs([b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]);
+function runDetect(bb){
+  if(!bb){var b=map.getBounds();bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()];}
+  detectRoofs(bb);
 }
+/* ---- 删除模式 ---- */
 function delToggle(on){
   DELMODE=on;
+  if(!on)lassoEnd(false);
   document.getElementById('delBar').classList.toggle('open',on);
   document.getElementById('btnDetect').classList.toggle('del',on);
-  if(on){delCount=0;showHint('🗑️ 快速删除：点识别出来的屋顶框即可删除（填过信息或手动添加的会先确认）');}
-  else showHint(delCount?('已退出删除模式，共删除 '+delCount+' 个识别框'):'已退出删除模式');
+  if(on){delCount=0;showHint('🗑️ 快速删除：点屋顶框即删；或点「▭ 框选」后拖一个框批量删');}
+  else showHint(delCount?('已退出删除模式，共删除 '+delCount+' 个屋顶框'):'已退出删除模式');
 }
+function delExit(){delToggle(false);}
+function delRoof(id){
+  var h=findH(id);if(!h)return;
+  if(!h.bbox&&!h.ring){showHint('这是手动添加的标记点，不属于屋顶框；要删请在卡片里操作');return;}
+  DEL_LAST=DATA.houses.filter(function(x){return x.id===id;});
+  DATA.houses=DATA.houses.filter(function(x){return x.id!==id;});
+  delCount++;save();removeMarker(id);drawRoofs();refreshHouses();closeCard();
+  showDelHint(1);
+}
+function delInBox(bb){ // bb=[w,s,e,n]
+  var list=DATA.houses.filter(function(h){
+    if(!h.bbox&&!h.ring)return false;
+    var cx=h.lon,cy=h.lat;
+    return cx>=bb[0]&&cx<=bb[2]&&cy>=bb[1]&&cy<=bb[3];
+  });
+  if(!list.length){showHint('框内没有屋顶框');return;}
+  DEL_LAST=list;
+  var ids={};list.forEach(function(h){ids[h.id]=1;});
+  DATA.houses=DATA.houses.filter(function(x){return !ids[x.id];});
+  delCount+=list.length;save();
+  list.forEach(function(h){removeMarker(h.id);});
+  drawRoofs();refreshHouses();closeCard();
+  showDelHint(list.length);
+}
+function showDelHint(n){
+  var bar=document.getElementById('delBar');
+  bar.classList.add('undo');
+  document.getElementById('delMsg').textContent='已删除 '+n+' 个屋顶框（本模式共 '+delCount+' 个）';
+  clearTimeout(DEL_TIMER);DEL_TIMER=setTimeout(function(){bar.classList.remove('undo');},6000);
+}
+function delUndo(){
+  if(!DEL_LAST||!DEL_LAST.length)return;
+  DATA.houses=DATA.houses.concat(DEL_LAST);DEL_LAST=null;
+  document.getElementById('delBar').classList.remove('undo');
+  save();redrawAll();showHint('已撤销上次删除');
+}
+/* ---- 框选（lasso）：mode='del' 持续开关；mode='detect' 一次性 ---- */
+var LASSO={on:false,active:false,mode:null,x0:0,y0:0,x1:0,y1:0};
+function lassoToggle(on,mode){
+  LASSO.on=on;LASSO.mode=on?(mode||'del'):null;
+  document.getElementById('btnLasso').classList.toggle('on',on);
+  if(on){map.dragPan.disable();showHint(LASSO.mode==='detect'?'按住地图拖出一个框，松手即识别框内的屋顶':'按住地图拖出一个框，松手即删除框内的屋顶框');}
+  else{map.dragPan.enable();showHint('已退出框选，拖动地图恢复平移');}
+}
+function lassoStart(pt){
+  if(!LASSO.on)return;
+  LASSO.active=true;LASSO.x0=LASSO.x1=pt.x;LASSO.y0=LASSO.y1=pt.y;
+  var el=document.getElementById('lasso');el.style.display='block';el.style.left=pt.x+'px';el.style.top=pt.y+'px';el.style.width='0';el.style.height='0';
+}
+function lassoMove(pt){
+  if(!LASSO.active)return;
+  LASSO.x1=pt.x;LASSO.y1=pt.y;
+  var x=Math.min(LASSO.x0,LASSO.x1),y=Math.min(LASSO.y0,LASSO.y1),w=Math.abs(LASSO.x1-LASSO.x0),h=Math.abs(LASSO.y1-LASSO.y0);
+  var el=document.getElementById('lasso');
+  el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=h+'px';
+  el.innerHTML='<span>'+(LASSO.mode==='del'?'松手删除框内屋顶':'松手识别框内屋顶')+'</span>';
+}
+function lassoEnd(){
+  if(!LASSO.active)return;
+  LASSO.active=false;
+  var el=document.getElementById('lasso');el.style.display='none';
+  var w=Math.abs(LASSO.x1-LASSO.x0),h=Math.abs(LASSO.y1-LASSO.y0);
+  var mode=LASSO.mode;
+  if(w<8||h<8){showHint('框太小，请拖出一个覆盖屋顶的矩形');return;}
+  var a=map.unproject([Math.min(LASSO.x0,LASSO.x1),Math.min(LASSO.y0,LASSO.y1)]),b=map.unproject([Math.max(LASSO.x0,LASSO.x1),Math.max(LASSO.y0,LASSO.y1)]);
+  var bb=[a.lng,b.lat,b.lng,a.lat];
+  if(mode==='del')delInBox(bb);
+  else{lassoToggle(false);runDetect(bb);}
+}
+map.on('mousedown',function(e){if(LASSO.on&&!e.defaultPrevented){e.preventDefault();lassoStart(e.point);}});
+map.on('mousemove',function(e){lassoMove(e.point);});
+map.on('mouseup',function(){lassoEnd();});
+map.on('touchstart',function(e){if(LASSO.on){e.preventDefault();lassoStart(e.point);}},{passive:false});
+map.on('touchmove',function(e){if(LASSO.on){e.preventDefault();lassoMove(e.point);}},{passive:false});
+map.on('touchend',function(){lassoEnd();});
+/* ---- 入口 ---- */
 document.getElementById('btnDetect').onclick=function(){
   if(DELMODE){delToggle(false);runDetect();return;} // 删除模式下再点识别 = 退出并重新识别
+  if(LASSO.on){lassoToggle(false);return;}
   document.getElementById('detM').classList.add('open');
 };
 document.getElementById('detM').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
 function detConfirm(){document.getElementById('detM').classList.remove('open');runDetect();}
+function detLasso(){document.getElementById('detM').classList.remove('open');lassoToggle(true,'detect');}
 function detDelMode(){document.getElementById('detM').classList.remove('open');delToggle(true);}
-function delExit(){delToggle(false);}
-function delRoof(id){
-  var h=findH(id);if(!h)return;
-  var isAuto=(h.auto&&!isEdited(h));
-  if(!isAuto){ // 用户修改过 / 手动添加：二次确认
-    if(ROLE!=='admin'){showHint('当前身份无删除权限');return;}
-    var nm=h.owner||h.no||'该屋顶';
-    if(!confirm('「'+nm+'」'+(h.auto?'已填写过信息':'是手动添加的')+'，确定删除吗？'))return;
-    DATA.houses=DATA.houses.filter(function(x){return x.id!==id;});
-    save();removeMarker(id);drawRoofs();closeCard();
-    showHint('已删除「'+nm+'」');
-    return;
-  }
-  DATA.houses=DATA.houses.filter(function(x){return x.id!==id;});
-  delCount++;save();removeMarker(id);drawRoofs();closeCard();
-  showHint('🗑️ 已删除识别框（本模式共 '+delCount+' 个）· 点「退出」结束');
-}
 map.on('click','roofs-f',function(e){
   var f=e.features[0];if(!f)return;
   if(DELMODE){delRoof(f.properties.id);return;}
@@ -2888,7 +2961,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.4';
+window.__VER='v4.5';
 </script>
 </body>
 </html>
