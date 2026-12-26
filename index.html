@@ -387,7 +387,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.8.2 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.8.3 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -787,6 +787,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.8.3',d:'2026-12-26',items:['修复从桌面图标进入时停留在旧位置：页面从后台恢复会自动刷新到最新版并回到村部；桌面 App 离开 2 分钟以上再回来自动回村部']},
   {v:'v4.8.2',d:'2026-12-26',items:['打开页面时自动检查并更新到最新版本（正在填写户档时不打扰，只亮红点）','从其它 App 切回来超过 30 分钟，自动回到村部']},
   {v:'v4.8.1',d:'2026-12-26',items:['登录后自动到达村部（设置过村部的话），不用再点「回村」']},
   {v:'v4.8',d:'2026-12-26',items:['反馈问题自动附带最近操作记录（点过的按钮、模式切换、识别/删除结果、地图位置等），不用详细描述也能定位问题']},
@@ -859,6 +860,7 @@ function diagText(){
     '\n设备：'+(m?m[1]:'')+(os?' iOS '+os[1].replace('_','.'):'')+' '+(/Safari/.test(ua)?'Safari':'')+'\n数据：'+DATA.houses.length+' 户 / '+np+' 人 / '+DATA.polys.length+' 个区域 / '+(DATA.tasks||[]).length+' 个任务';
   try{
     var el=document.elementFromPoint(innerWidth/2,innerHeight/2);
+    var mc=map.getCenter();s+='\n当前视角：'+mc.lng.toFixed(4)+','+mc.lat.toFixed(4)+' z'+map.getZoom().toFixed(1)+(window.__isApp?' · 桌面App':' · Safari');
     s+='\n地图交互：拖动='+(map.dragPan.isEnabled()?'开':'关')+' 双指缩放='+(map.touchZoomRotate.isEnabled()?'开':'关')+' 框选='+(LASSO.on?'开':'关')+' 屏幕中心元素='+(el?(el.id||el.className||el.tagName).toString().slice(0,30):'无');
   }catch(e){}
   if(ERR_LOG.length)s+='\n最近错误：\n'+ERR_LOG.slice(-5).map(function(e){return '  '+e.t+' '+e.m;}).join('\n');
@@ -882,11 +884,23 @@ setTimeout(function(){checkLatest(true);},2000); // 启动后静默检查一次
   var upd=localStorage.getItem('tanyuan_autoupd');
   if(upd){localStorage.removeItem('tanyuan_autoupd');setTimeout(function(){showHint('已自动更新到 '+upd);},600);}
   var leftAt=0;
+  var isApp=(window.navigator.standalone===true)||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches); // 添加到主屏幕的 App
+  window.__isApp=isApp;
   document.addEventListener('visibilitychange',function(){
     if(document.hidden){leftAt=Date.now();return;}
-    if(leftAt&&Date.now()-leftAt>30*60*1000){ // 离开超过 30 分钟再回来：回到村部并检查更新
-      leftAt=0;if(typeof ROLE!=='undefined'&&ROLE&&ROLE!=='villager'&&typeof landAtHall==='function')landAtHall();
+    var mins=leftAt?(Date.now()-leftAt)/60000:0;
+    var thr=isApp?2:30; // 桌面 App：离开 2 分钟再回来就回村部；Safari 里 30 分钟
+    if(mins>thr){
+      leftAt=0;logOp('切回页面(离开'+Math.round(mins)+'分钟) 回到村部');
+      if(typeof ROLE!=='undefined'&&ROLE&&ROLE!=='villager'&&typeof landAtHall==='function')landAtHall();
       if(typeof checkLatest==='function')checkLatest(true);
+    }
+  });
+  // 从"后台恢复"的页面（iOS 常见：主屏幕 App 切回来直接恢复旧画面，程序没有重新加载）→ 刷新一次拿最新版，启动后会自动到村部
+  window.addEventListener('pageshow',function(e){
+    if(e.persisted){
+      var busy=(typeof editing!=='undefined'&&editing)||(typeof DELMODE!=='undefined'&&DELMODE);
+      if(!busy){logOp('页面从后台恢复→重新加载');location.replace(location.pathname+'?v='+Date.now()+location.hash);}
     }
   });
 })();
@@ -2312,7 +2326,7 @@ function loginOK(role,name,acc,houseId){
 /* 干部登录/恢复登录后直接落到村部（设置过的话），不用再点「回村」 */
 function landAtHall(){
   if(!DATA.hall)return;
-  setTimeout(function(){map.jumpTo({center:DATA.hall,zoom:17,pitch:0,bearing:0});},50); // 等登录层收起后再定位
+  setTimeout(function(){map.jumpTo({center:DATA.hall,zoom:17,pitch:0,bearing:0});logOp('定位到村部');},50); // 等登录层收起后再定位
 }
 function roleName(){return ROLE==='admin'?'管理员':ROLE==='wl'?'白名单':'村民';}
 function logoutAsk(){
@@ -3172,7 +3186,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.8.2';
+window.__VER='v4.8.3';
 </script>
 </body>
 </html>
