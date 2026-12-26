@@ -386,7 +386,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.8 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.8.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -786,6 +786,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.8.1',d:'2026-12-26',items:['登录后自动到达村部（设置过村部的话），不用再点「回村」']},
   {v:'v4.8',d:'2026-12-26',items:['反馈问题自动附带最近操作记录（点过的按钮、模式切换、识别/删除结果、地图位置等），不用详细描述也能定位问题']},
   {v:'v4.7',d:'2026-12-26',items:['识别更准：水泥地、路面、树影不再被当成屋顶（只保留有斜面/瓦纹立体感的）','操作更省：点「识别」后直接在地图上拖一个框就只识别框内；批量删除进去就能拖框删、点框删，不用再点「框选」开关','修复手机上拉框位置比手指偏上的问题；删除提示条不再超出屏幕']},
   {v:'v4.6.1',d:'2026-12-26',items:['修复 iPhone 上地图拖不动、双指缩放失效的问题（框选功能的触摸事件注册方式有误）','反馈诊断信息增加地图交互状态，便于定位问题']},
@@ -2290,7 +2291,12 @@ function loginOK(role,name,acc,houseId){
   localStorage.setItem('tanyuan_session',JSON.stringify({role:role,name:name,acc:acc,houseId:houseId||null,ts:Date.now()}));
   document.getElementById('login').style.display='none';
   applyRole();
-  if(role!=='villager')showHint('欢迎，'+name+'（'+roleName()+'）');
+  if(role!=='villager'){landAtHall();showHint('欢迎，'+name+'（'+roleName()+'）');}
+}
+/* 干部登录/恢复登录后直接落到村部（设置过的话），不用再点「回村」 */
+function landAtHall(){
+  if(!DATA.hall)return;
+  setTimeout(function(){map.jumpTo({center:DATA.hall,zoom:17,pitch:0,bearing:0});},50); // 等登录层收起后再定位
 }
 function roleName(){return ROLE==='admin'?'管理员':ROLE==='wl'?'白名单':'村民';}
 function logoutAsk(){
@@ -2713,6 +2719,7 @@ map.on('click',function(){if(cardId&&Date.now()-cardAt>350)closeCard();});
       ROLE=s.role;ME={name:s.name,acc:s.acc,houseId:s.houseId||null};
       document.getElementById('login').style.display='none';
       applyRole();
+      if(ROLE!=='villager')landAtHall();
       if(ROLE==='villager'&&ME.houseId){
         var h=findH(ME.houseId);
         if(h){
@@ -3149,7 +3156,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.8';
+window.__VER='v4.8.1';
 </script>
 </body>
 </html>
