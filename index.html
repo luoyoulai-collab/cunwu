@@ -380,7 +380,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.5 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.5.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -762,6 +762,7 @@ document.getElementById('btnLoc').onclick=function(){
 /* ============ 工具模式切换 ============ */
 var tool=null; // 'pen'|'hall'|'gov'
 function setTool(t){
+  if(typeof LASSO!=='undefined'&&LASSO.on)lassoToggle(false); // 切换工具时解除框选，恢复地图拖动
   if(t&&ROLE!=='admin'){showHint('当前身份无此权限');return;}
   if(t==='pen'){ // 画区域自动转俯视，方便绘制
     if(map.getPitch()>1||Math.abs(map.getBearing())>1)map.easeTo({pitch:0,bearing:0,duration:500});
@@ -1231,7 +1232,7 @@ function runDetect(bb){
 /* ---- 删除模式 ---- */
 function delToggle(on){
   DELMODE=on;
-  if(!on)lassoEnd(false);
+  if(!on){lassoEnd(false);if(LASSO.on)lassoToggle(false);}
   document.getElementById('delBar').classList.toggle('open',on);
   document.getElementById('btnDetect').classList.toggle('del',on);
   if(on){delCount=0;showHint('🗑️ 快速删除：点屋顶框即删；或点「▭ 框选」后拖一个框批量删');}
@@ -1278,6 +1279,7 @@ var LASSO={on:false,active:false,mode:null,x0:0,y0:0,x1:0,y1:0};
 function lassoToggle(on,mode){
   LASSO.on=on;LASSO.mode=on?(mode||'del'):null;
   document.getElementById('btnLasso').classList.toggle('on',on);
+  document.getElementById('btnLasso').textContent=on?'▭ 框选中·点此退出':'▭ 框选';
   if(on){map.dragPan.disable();showHint(LASSO.mode==='detect'?'按住地图拖出一个框，松手即识别框内的屋顶':'按住地图拖出一个框，松手即删除框内的屋顶框');}
   else{map.dragPan.enable();showHint('已退出框选，拖动地图恢复平移');}
 }
@@ -1300,7 +1302,11 @@ function lassoEnd(){
   var el=document.getElementById('lasso');el.style.display='none';
   var w=Math.abs(LASSO.x1-LASSO.x0),h=Math.abs(LASSO.y1-LASSO.y0);
   var mode=LASSO.mode;
-  if(w<8||h<8){showHint('框太小，请拖出一个覆盖屋顶的矩形');return;}
+  if(w<8||h<8){
+    if(mode==='detect'){lassoToggle(false);showHint('没有拉出有效范围，已退出框选识别');}
+    else showHint('框太小，请按住拖出一个覆盖屋顶的矩形（或点「▭ 框选」退出）');
+    return;
+  }
   var a=map.unproject([Math.min(LASSO.x0,LASSO.x1),Math.min(LASSO.y0,LASSO.y1)]),b=map.unproject([Math.max(LASSO.x0,LASSO.x1),Math.max(LASSO.y0,LASSO.y1)]);
   var bb=[a.lng,b.lat,b.lng,a.lat];
   if(mode==='del')delInBox(bb);
@@ -2961,7 +2967,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.5';
+window.__VER='v4.5.1';
 </script>
 </body>
 </html>
