@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>檀园村务图 · 漂沙井镇檀园村3D实景村务管理</title>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -386,7 +387,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.8.1 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.8.2 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -786,6 +787,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.8.2',d:'2026-12-26',items:['打开页面时自动检查并更新到最新版本（正在填写户档时不打扰，只亮红点）','从其它 App 切回来超过 30 分钟，自动回到村部']},
   {v:'v4.8.1',d:'2026-12-26',items:['登录后自动到达村部（设置过村部的话），不用再点「回村」']},
   {v:'v4.8',d:'2026-12-26',items:['反馈问题自动附带最近操作记录（点过的按钮、模式切换、识别/删除结果、地图位置等），不用详细描述也能定位问题']},
   {v:'v4.7',d:'2026-12-26',items:['识别更准：水泥地、路面、树影不再被当成屋顶（只保留有斜面/瓦纹立体感的）','操作更省：点「识别」后直接在地图上拖一个框就只识别框内；批量删除进去就能拖框删、点框删，不用再点「框选」开关','修复手机上拉框位置比手指偏上的问题；删除提示条不再超出屏幕']},
@@ -813,6 +815,8 @@ function checkLatest(quiet){
     var v=verOf(t);if(!v)throw new Error('no ver');
     if(cmpVer(v,window.__VER)>0){
       NEW_VER=v;
+      var editingNow=(typeof editing!=='undefined'&&editing)||(typeof DELMODE!=='undefined'&&DELMODE);
+      if(quiet&&!editingNow){localStorage.setItem('tanyuan_autoupd',v);reloadNew();return;} // 静默检查发现新版：自动更新（正在填表/删除时不打扰）
       var d=document.createElement('span');d.className='reddot';document.getElementById('btnMore').appendChild(d);
       var tag=document.getElementById('updTag');if(tag)tag.style.display='inline-block';
       if(!quiet)showHint('发现新版本 '+v+'，正在刷新…');
@@ -873,7 +877,19 @@ function copyBugReport(){
   }else fallback();
   function fallback(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var okc=false;try{okc=document.execCommand('copy');}catch(e){}ta.remove();if(okc)okOnce();else{done=true;showHint('复制失败，请展开诊断信息长按手动复制');}}
 }
-setTimeout(function(){checkLatest(true);},4000); // 启动后静默检查一次，有新版本才在「⋯」上亮红点
+setTimeout(function(){checkLatest(true);},2000); // 启动后静默检查一次
+(function(){
+  var upd=localStorage.getItem('tanyuan_autoupd');
+  if(upd){localStorage.removeItem('tanyuan_autoupd');setTimeout(function(){showHint('已自动更新到 '+upd);},600);}
+  var leftAt=0;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){leftAt=Date.now();return;}
+    if(leftAt&&Date.now()-leftAt>30*60*1000){ // 离开超过 30 分钟再回来：回到村部并检查更新
+      leftAt=0;if(typeof ROLE!=='undefined'&&ROLE&&ROLE!=='villager'&&typeof landAtHall==='function')landAtHall();
+      if(typeof checkLatest==='function')checkLatest(true);
+    }
+  });
+})();
 
 /* ============ 操作日志（v4.8）：自动记录点击与关键动作，反馈时附带，便于复现问题 ============ */
 var OP_LOG=[];
@@ -3156,7 +3172,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.8.1';
+window.__VER='v4.8.2';
 </script>
 </body>
 </html>
