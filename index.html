@@ -269,6 +269,10 @@ table.st th{background:#f1f5f9}
 #locBar .lb-near{background:#eff6ff;color:#1d4ed8;border-radius:8px;padding:5px 10px;font-weight:600}
 #locBar .lb-x{margin-left:auto;border:none;background:#f1f5f9;color:#64748b;border-radius:8px;width:28px;height:28px;cursor:pointer}
 #btnLoc.on{background:#dbeafe;border-color:#3b82f6}
+#btnMore{position:relative}
+#btnMore .reddot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-sizing:content-box}
+.mi{position:relative}
+#updTag{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
 #legend{max-height:44vh;overflow-y:auto}
 #legend .lhead{font-weight:700;color:#334155;cursor:pointer;user-select:none;padding-bottom:2px}
 #legend.folded .lhead{padding-bottom:0}
@@ -379,11 +383,27 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openTasks()">📋 村务任务<small>发布全村任务 · 看完成进度</small></button>
     <button class="mi" onclick="pitchTo(60);document.getElementById('moreM').classList.remove('open')">🏔️ 3D 实景视角<small>倾斜看立体村庄</small></button>
     <button class="mi" onclick="pitchTo(0);document.getElementById('moreM').classList.remove('open')">🗺️ 俯视视角<small>画区域更方便</small></button>
+    <button class="mi" onclick="syncLatest()">🔄 同步最新版本<small>检查并刷新到最新版本</small><span id="updTag" style="display:none;background:#dc2626;color:#fff;font-size:10px;border-radius:999px;padding:1px 7px;margin-left:auto">有新版本</span></button>
+    <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
+    <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.5.1 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.6 · 数据仅存本机</div>
   </div>
 </div>
 
+<!-- 更新日志 -->
+<div id="logM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="mpanel" style="max-height:70vh">
+  <h3 style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">📜 更新日志<button class="btn small" onclick="document.getElementById('logM').classList.remove('open')">关闭</button></h3>
+  <div id="logBody" style="overflow-y:auto;max-height:56vh;padding-right:4px"></div>
+</div></div>
+<!-- 反馈问题 -->
+<div id="fbM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="mpanel" style="max-height:80vh">
+  <h3 style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">🐞 反馈问题<button class="btn small" onclick="document.getElementById('fbM').classList.remove('open')">关闭</button></h3>
+  <p style="font-size:12px;color:#64748b;margin-bottom:8px">简单描述您遇到的问题（比如"点识别后地图拖不动"），然后点「复制反馈内容」，粘贴发给小紫妹妹；如果方便，再附一张截图。</p>
+  <textarea id="fbDesc" placeholder="问题描述…" style="width:100%;height:84px;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;font-family:inherit;box-sizing:border-box"></textarea>
+  <details style="margin-top:10px"><summary style="font-size:12px;color:#64748b;cursor:pointer">查看随附的诊断信息（版本/设备/数据量/最近错误，不含户档内容）</summary><pre id="fbDiag" style="font-size:11px;color:#475569;white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:8px;margin:6px 0 0"></pre></details>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" style="flex:1" onclick="copyBugReport()">📋 复制反馈内容</button></div>
+</div></div>
 <!-- 亲缘关系面板 -->
 <div id="relM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="mpanel" style="max-height:46vh">
@@ -758,6 +778,94 @@ document.getElementById('btnLoc').onclick=function(){
   if(LOC.on&&LOC.pos){locGoMe();return;} // 已定位：点一下回到我
   locStart();
 };
+
+/* ============ 版本同步 / 更新日志 / 问题反馈（v4.6） ============ */
+var ERR_LOG=[];
+(function(){
+  function rec(msg){ERR_LOG.push({t:new Date().toLocaleString('zh-CN',{hour12:false}),m:String(msg).slice(0,300)});if(ERR_LOG.length>20)ERR_LOG.shift();}
+  window.addEventListener('error',function(e){rec((e.message||'error')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
+  window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
+})();
+var CHANGELOG=[
+  {v:'v4.6',d:'2026-12-26',items:['「⋯ 更多」新增：同步最新版本、更新日志、反馈问题（一键复制诊断信息）','有新版本时在「⋯」上显示红点提醒']},
+  {v:'v4.5.1',d:'2026-12-26',items:['修复框选后地图拖动未恢复的问题']},
+  {v:'v4.5',d:'2026-12-25',items:['识别面板改为三个按钮：识别当前屏幕 / 框选识别 / 批量删除','快速删除不再二次确认，删除后 6 秒内可撤销','新增框选删除：拖一个框批量删除框内屋顶框']},
+  {v:'v4.4',d:'2026-12-23',items:['去掉被顶栏遮挡的地图缩放按钮','屋顶识别改为先选「确认识别 / 批量删除」']},
+  {v:'v4.3.1',d:'2026-12-23',items:['选择关系不再改变地图视角','线上称呼标签改为完整椭圆']},
+  {v:'v4.3',d:'2026-12-23',items:['关系图谱重做：椭圆胶囊按钮，每户一个可拖动/可滚动列表','称呼大补全：伯母/舅妈/姑父/姨父/妯娌/岳父母/堂表亲等','图例里的关系开关再点即关闭，图例不再被隐藏']},
+  {v:'v4.2',d:'2026-12-22',items:['📍 现场定位：持续跟随、显示精度、最近农户一键填写、在此新建户']},
+  {v:'v4.1',d:'2026-12-21',items:['关系展示改版：入口并入左侧图例，户卡+成员竖排，只画主体的连线']},
+  {v:'v4.0',d:'2026-12-19',items:['亲缘关系图谱：成员名牌、虚线连线、按身份证推算五代内称呼']}
+];
+function verOf(text){var m=String(text).match(/window\.__VER='([^']+)'/);return m?m[1]:null;}
+function cmpVer(a,b){ // a>b 返回 1，相等 0，小于 -1
+  var pa=a.replace(/^v/,'').split('.').map(Number),pb=b.replace(/^v/,'').split('.').map(Number);
+  for(var i=0;i<Math.max(pa.length,pb.length);i++){var x=pa[i]||0,y=pb[i]||0;if(x!==y)return x>y?1:-1;}
+  return 0;
+}
+var NEW_VER=null;
+function checkLatest(quiet){
+  if(location.protocol==='file:'&&!window.__FORCE_CHECK){if(!quiet)showHint('本地文件无法检查线上版本');return;}
+  fetch(location.pathname+'?_t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+    var v=verOf(t);if(!v)throw new Error('no ver');
+    if(cmpVer(v,window.__VER)>0){
+      NEW_VER=v;
+      var d=document.createElement('span');d.className='reddot';document.getElementById('btnMore').appendChild(d);
+      var tag=document.getElementById('updTag');if(tag)tag.style.display='inline-block';
+      if(!quiet)showHint('发现新版本 '+v+'，正在刷新…');
+      if(!quiet)setTimeout(function(){reloadNew();},800);
+    }else{
+      NEW_VER=null;var rd=document.querySelector('#btnMore .reddot');if(rd)rd.remove();
+      if(!quiet)showHint('已是最新版本 '+window.__VER);
+    }
+  }).catch(function(){if(!quiet)showHint('无法连接网络检查更新，请稍后再试');});
+}
+function reloadNew(){location.replace(location.pathname+'?v='+Date.now()+location.hash);}
+function syncLatest(){
+  document.getElementById('moreM').classList.remove('open');
+  if(NEW_VER){showHint('正在更新到 '+NEW_VER+'…');reloadNew();return;}
+  showHint('正在检查线上版本…');
+  setTimeout(function(){checkLatest(false);},50);
+}
+function openLog(){
+  document.getElementById('moreM').classList.remove('open');
+  var h='<div style="font-size:12px;color:#64748b;margin-bottom:8px">当前版本 <b style="color:#1d4ed8">'+window.__VER+'</b>'+(NEW_VER?' · <b style="color:#dc2626">线上有新版本 '+NEW_VER+'，点「同步最新版本」更新</b>':' · 已是最新')+'</div>';
+  CHANGELOG.forEach(function(c){
+    var cur=(c.v===window.__VER);
+    h+='<div style="padding:8px 0;border-top:1px dashed #e2e8f0'+(cur?';background:#eff6ff;margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:8px':'')+'">'+
+      '<div style="font-weight:700;color:#0f172a;font-size:13px">'+c.v+' <span style="font-weight:400;color:#94a3b8;font-size:11px">'+c.d+'</span>'+(cur?' <span style="color:#1d4ed8;font-size:11px">当前</span>':'')+'</div>'+
+      c.items.map(function(it){return '<div style="font-size:12px;color:#334155;margin-top:3px">· '+it+'</div>';}).join('')+'</div>';
+  });
+  document.getElementById('logBody').innerHTML=h;
+  document.getElementById('logM').classList.add('open');
+}
+function openFeedback(){
+  document.getElementById('moreM').classList.remove('open');
+  document.getElementById('fbM').classList.add('open');
+  document.getElementById('fbDesc').value='';
+  document.getElementById('fbDiag').textContent=diagText();
+}
+function diagText(){
+  var np=0;DATA.houses.forEach(function(h){np+=(h.members||[]).length;});
+  var ua=navigator.userAgent,m=ua.match(/(iPhone|iPad|Macintosh)/),os=ua.match(/OS (\d+_\d+)/);
+  var s='版本：'+window.__VER+'\n时间：'+new Date().toLocaleString('zh-CN',{hour12:false})+'\n身份：'+({admin:'管理员',wl:'白名单',villager:'村民'}[ROLE]||'未登录')+
+    '\n设备：'+(m?m[1]:'')+(os?' iOS '+os[1].replace('_','.'):'')+' '+(/Safari/.test(ua)?'Safari':'')+'\n数据：'+DATA.houses.length+' 户 / '+np+' 人 / '+DATA.polys.length+' 个区域 / '+(DATA.tasks||[]).length+' 个任务';
+  if(ERR_LOG.length)s+='\n最近错误：\n'+ERR_LOG.slice(-3).map(function(e){return '  '+e.t+' '+e.m;}).join('\n');
+  return s;
+}
+function copyBugReport(){
+  var desc=document.getElementById('fbDesc').value.trim();
+  var txt='【檀园村务图 问题反馈】\n问题描述：'+(desc||'（未填写）')+'\n\n—— 以下为诊断信息 ——\n'+diagText();
+  function ok(){showHint('已复制，粘贴发给小紫妹妹即可（可附一张截图）');document.getElementById('fbM').classList.remove('open');}
+  var done=false;
+  function okOnce(){if(done)return;done=true;ok();}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(okOnce,function(){fallback();});
+    setTimeout(function(){if(!done)fallback();},1200); // 无权限时浏览器可能既不成功也不报错，超时走兜底
+  }else fallback();
+  function fallback(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var okc=false;try{okc=document.execCommand('copy');}catch(e){}ta.remove();if(okc)okOnce();else{done=true;showHint('复制失败，请展开诊断信息长按手动复制');}}
+}
+setTimeout(function(){checkLatest(true);},4000); // 启动后静默检查一次，有新版本才在「⋯」上亮红点
 
 /* ============ 工具模式切换 ============ */
 var tool=null; // 'pen'|'hall'|'gov'
@@ -2967,7 +3075,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.5.1';
+window.__VER='v4.6';
 </script>
 </body>
 </html>
