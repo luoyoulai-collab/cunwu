@@ -387,7 +387,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.6 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.6.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -787,6 +787,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.6.1',d:'2026-12-26',items:['修复 iPhone 上地图拖不动、双指缩放失效的问题（框选功能的触摸事件注册方式有误）','反馈诊断信息增加地图交互状态，便于定位问题']},
   {v:'v4.6',d:'2026-12-26',items:['「⋯ 更多」新增：同步最新版本、更新日志、反馈问题（一键复制诊断信息）','有新版本时在「⋯」上显示红点提醒']},
   {v:'v4.5.1',d:'2026-12-26',items:['修复框选后地图拖动未恢复的问题']},
   {v:'v4.5',d:'2026-12-25',items:['识别面板改为三个按钮：识别当前屏幕 / 框选识别 / 批量删除','快速删除不再二次确认，删除后 6 秒内可撤销','新增框选删除：拖一个框批量删除框内屋顶框']},
@@ -850,7 +851,11 @@ function diagText(){
   var ua=navigator.userAgent,m=ua.match(/(iPhone|iPad|Macintosh)/),os=ua.match(/OS (\d+_\d+)/);
   var s='版本：'+window.__VER+'\n时间：'+new Date().toLocaleString('zh-CN',{hour12:false})+'\n身份：'+({admin:'管理员',wl:'白名单',villager:'村民'}[ROLE]||'未登录')+
     '\n设备：'+(m?m[1]:'')+(os?' iOS '+os[1].replace('_','.'):'')+' '+(/Safari/.test(ua)?'Safari':'')+'\n数据：'+DATA.houses.length+' 户 / '+np+' 人 / '+DATA.polys.length+' 个区域 / '+(DATA.tasks||[]).length+' 个任务';
-  if(ERR_LOG.length)s+='\n最近错误：\n'+ERR_LOG.slice(-3).map(function(e){return '  '+e.t+' '+e.m;}).join('\n');
+  try{
+    var el=document.elementFromPoint(innerWidth/2,innerHeight/2);
+    s+='\n地图交互：拖动='+(map.dragPan.isEnabled()?'开':'关')+' 双指缩放='+(map.touchZoomRotate.isEnabled()?'开':'关')+' 框选='+(LASSO.on?'开':'关')+' 屏幕中心元素='+(el?(el.id||el.className||el.tagName).toString().slice(0,30):'无');
+  }catch(e){}
+  if(ERR_LOG.length)s+='\n最近错误：\n'+ERR_LOG.slice(-5).map(function(e){return '  '+e.t+' '+e.m;}).join('\n');
   return s;
 }
 function copyBugReport(){
@@ -1423,8 +1428,9 @@ function lassoEnd(){
 map.on('mousedown',function(e){if(LASSO.on&&!e.defaultPrevented){e.preventDefault();lassoStart(e.point);}});
 map.on('mousemove',function(e){lassoMove(e.point);});
 map.on('mouseup',function(){lassoEnd();});
-map.on('touchstart',function(e){if(LASSO.on){e.preventDefault();lassoStart(e.point);}},{passive:false});
-map.on('touchmove',function(e){if(LASSO.on){e.preventDefault();lassoMove(e.point);}},{passive:false});
+// 注意：map.on 只接受 (事件, 回调) 或 (事件, 图层, 回调)，不能传 {passive} 选项——多出的参数会被当成回调，每次触摸都抛错导致地图拖不动（v4.5 的 iPhone bug）
+map.on('touchstart',function(e){if(LASSO.on){e.preventDefault();lassoStart(e.point);}});
+map.on('touchmove',function(e){if(LASSO.on){e.preventDefault();lassoMove(e.point);}});
 map.on('touchend',function(){lassoEnd();});
 /* ---- 入口 ---- */
 document.getElementById('btnDetect').onclick=function(){
@@ -3075,7 +3081,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.6';
+window.__VER='v4.6.1';
 </script>
 </body>
 </html>
