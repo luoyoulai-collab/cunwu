@@ -386,7 +386,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.7 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.8 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -398,9 +398,9 @@ table.st th{background:#f1f5f9}
 <!-- 反馈问题 -->
 <div id="fbM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="mpanel" style="max-height:80vh">
   <h3 style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">🐞 反馈问题<button class="btn small" onclick="document.getElementById('fbM').classList.remove('open')">关闭</button></h3>
-  <p style="font-size:12px;color:#64748b;margin-bottom:8px">简单描述您遇到的问题（比如"点识别后地图拖不动"），然后点「复制反馈内容」，粘贴发给小紫妹妹；如果方便，再附一张截图。</p>
+  <p style="font-size:12px;color:#64748b;margin-bottom:8px">简单描述您遇到的问题，然后点「复制反馈内容」粘贴发给小紫妹妹。系统会自动附上您最近的操作记录和程序状态，不用担心描述不全。截图请用手机自带功能（电源键+音量上键）。</p>
   <textarea id="fbDesc" placeholder="问题描述…" style="width:100%;height:84px;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;font-family:inherit;box-sizing:border-box"></textarea>
-  <details style="margin-top:10px"><summary style="font-size:12px;color:#64748b;cursor:pointer">查看随附的诊断信息（版本/设备/数据量/最近错误，不含户档内容）</summary><pre id="fbDiag" style="font-size:11px;color:#475569;white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:8px;margin:6px 0 0"></pre></details>
+  <details style="margin-top:10px"><summary style="font-size:12px;color:#64748b;cursor:pointer">查看随附的诊断信息（版本/设备/数据量/最近操作与错误，不含户档内容）</summary><pre id="fbDiag" style="font-size:11px;color:#475569;white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:8px;margin:6px 0 0"></pre></details>
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pri" style="flex:1" onclick="copyBugReport()">📋 复制反馈内容</button></div>
 </div></div>
 <!-- 亲缘关系面板 -->
@@ -746,9 +746,9 @@ function locGoMe(){
 }
 function locStart(){
   if(!navigator.geolocation){showHint('此浏览器不支持定位');return;}
-  showHint('正在获取 GPS 位置…');
+  logOp('开始定位');showHint('正在获取 GPS 位置…');
   navigator.geolocation.getCurrentPosition(function(pos){
-    LOC.on=true;
+    LOC.on=true;logOp('定位成功 精度'+Math.round(pos.coords.accuracy||0)+'m');
     document.getElementById('btnLoc').classList.add('on');
     locUpdate(pos);locGoMe();
     if(LOC.watch==null){
@@ -756,7 +756,7 @@ function locStart(){
     }
     showHint('');
   },function(e){
-    showHint(e&&e.code===1?'未授权定位：请在手机设置里允许 Safari 访问位置':'定位失败，请到空旷处再试');
+    logOp('定位失败 code'+(e&&e.code));showHint(e&&e.code===1?'未授权定位：请在手机设置里允许 Safari 访问位置':'定位失败，请到空旷处再试');
   },{enableHighAccuracy:true,maximumAge:3000,timeout:12000});
 }
 function locRefresh(){LOC.pos=null;var s=map.getSource('me');if(s)s.setData(emptyFC());locStart();}
@@ -766,7 +766,7 @@ function locNewHere(){
   var h=newHouse(LOC.pos.lon,LOC.pos.lat);
   DATA.houses.push(h);save();redrawAll();
   openDrawer(h.id,true);
-  showHint('已用当前位置新建一户，填写后点保存');
+  logOp('GPS 新建户');showHint('已用当前位置新建一户，填写后点保存');
 }
 function locOpenNear(){
   var n=locNearest();if(!n)return;
@@ -786,6 +786,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.8',d:'2026-12-26',items:['反馈问题自动附带最近操作记录（点过的按钮、模式切换、识别/删除结果、地图位置等），不用详细描述也能定位问题']},
   {v:'v4.7',d:'2026-12-26',items:['识别更准：水泥地、路面、树影不再被当成屋顶（只保留有斜面/瓦纹立体感的）','操作更省：点「识别」后直接在地图上拖一个框就只识别框内；批量删除进去就能拖框删、点框删，不用再点「框选」开关','修复手机上拉框位置比手指偏上的问题；删除提示条不再超出屏幕']},
   {v:'v4.6.1',d:'2026-12-26',items:['修复 iPhone 上地图拖不动、双指缩放失效的问题（框选功能的触摸事件注册方式有误）','反馈诊断信息增加地图交互状态，便于定位问题']},
   {v:'v4.6',d:'2026-12-26',items:['「⋯ 更多」新增：同步最新版本、更新日志、反馈问题（一键复制诊断信息）','有新版本时在「⋯」上显示红点提醒']},
@@ -856,6 +857,7 @@ function diagText(){
     s+='\n地图交互：拖动='+(map.dragPan.isEnabled()?'开':'关')+' 双指缩放='+(map.touchZoomRotate.isEnabled()?'开':'关')+' 框选='+(LASSO.on?'开':'关')+' 屏幕中心元素='+(el?(el.id||el.className||el.tagName).toString().slice(0,30):'无');
   }catch(e){}
   if(ERR_LOG.length)s+='\n最近错误：\n'+ERR_LOG.slice(-5).map(function(e){return '  '+e.t+' '+e.m;}).join('\n');
+  if(OP_LOG.length)s+='\n最近操作：\n'+OP_LOG.slice(-25).map(function(e){return '  '+e.t+' '+e.a;}).join('\n');
   return s;
 }
 function copyBugReport(){
@@ -871,6 +873,32 @@ function copyBugReport(){
   function fallback(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();var okc=false;try{okc=document.execCommand('copy');}catch(e){}ta.remove();if(okc)okOnce();else{done=true;showHint('复制失败，请展开诊断信息长按手动复制');}}
 }
 setTimeout(function(){checkLatest(true);},4000); // 启动后静默检查一次，有新版本才在「⋯」上亮红点
+
+/* ============ 操作日志（v4.8）：自动记录点击与关键动作，反馈时附带，便于复现问题 ============ */
+var OP_LOG=[];
+function logOp(a){
+  var d=new Date();
+  OP_LOG.push({t:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2),a:String(a).slice(0,80)});
+  if(OP_LOG.length>60)OP_LOG.shift();
+}
+function elDesc(el){
+  if(!el||!el.tagName)return '?';
+  var txt=(el.innerText||el.textContent||'').trim().replace(/\s+/g,' ').slice(0,12);
+  if(el.id)return '#'+el.id+(txt&&txt!==el.id?'「'+txt+'」':'');
+  var cls=(typeof el.className==='string'&&el.className)?'.'+el.className.split(' ')[0]:'';
+  return el.tagName.toLowerCase()+cls+(txt?'「'+txt+'」':'');
+}
+document.addEventListener('click',function(e){ // 捕获阶段：所有点击都记一笔（只记控件名，不含户档内容）
+  var el=e.target;
+  if(el&&el.closest&&el.closest('#map')&&(el.tagName==='CANVAS'))return; // 地图点击单独记录坐标
+  logOp('点击 '+(el.id==='hint'||el.closest('#hint')?'提示条':elDesc(el)));
+},true);
+setTimeout(function(){logOp('启动 '+window.__VER+' '+(innerWidth+'x'+innerHeight));},0); // 版本号在脚本后面才定义
+/* 地图手势：缩放变化、拖动结束（节流） */
+var _lastZoom=null,_lastMoveT=0;
+map.on('zoomend',function(){var z=+map.getZoom().toFixed(1);if(_lastZoom!==z){logOp('缩放到 z'+z);_lastZoom=z;}});
+map.on('moveend',function(){if(Date.now()-_lastMoveT>4000){var c=map.getCenter();logOp('地图移到 '+c.lng.toFixed(4)+','+c.lat.toFixed(4));_lastMoveT=Date.now();}});
+map.on('click',function(e){if(e.lngLat)logOp('点地图 '+e.lngLat.lng.toFixed(4)+','+e.lngLat.lat.toFixed(4));});
 
 /* ============ 工具模式切换 ============ */
 var tool=null; // 'pen'|'hall'|'gov'
@@ -1343,7 +1371,7 @@ function runDetect(bb){
 }
 /* ---- 删除模式：点框即删，拖动即拉框 ---- */
 function delToggle(on){
-  DELMODE=on;
+  DELMODE=on;logOp(on?'进入快速删除模式':'退出快速删除模式(共删'+delCount+')');
   if(on){lassoToggle(true,'del');delCount=0;showHint('🗑️ 快速删除：点屋顶框即删；按住拖一个框批量删；双指可缩放地图');}
   else{lassoEnd(false);if(LASSO.on)lassoToggle(false);showHint(delCount?('已退出删除模式，共删除 '+delCount+' 个屋顶框'):'已退出删除模式');}
   document.getElementById('delBar').classList.toggle('open',on);
@@ -1356,7 +1384,7 @@ function delRoof(id){
   DEL_LAST=DATA.houses.filter(function(x){return x.id===id;});
   DATA.houses=DATA.houses.filter(function(x){return x.id!==id;});
   delCount++;save();removeMarker(id);drawRoofs();refreshHouses();closeCard();
-  showDelHint(1);
+  logOp('点删屋顶框'+(h.no?' '+h.no:''));showDelHint(1);
 }
 function delInBox(bb){ // bb=[w,s,e,n]
   var list=DATA.houses.filter(function(h){
@@ -1367,7 +1395,7 @@ function delInBox(bb){ // bb=[w,s,e,n]
   DEL_LAST=list;
   var ids={};list.forEach(function(h){ids[h.id]=1;});
   DATA.houses=DATA.houses.filter(function(x){return !ids[x.id];});
-  delCount+=list.length;save();
+  delCount+=list.length;logOp('框选删除 '+list.length+' 个');save();
   list.forEach(function(h){removeMarker(h.id);});
   drawRoofs();refreshHouses();closeCard();
   showDelHint(list.length);
@@ -1382,12 +1410,12 @@ function delUndo(){
   if(!DEL_LAST||!DEL_LAST.length)return;
   DATA.houses=DATA.houses.concat(DEL_LAST);DEL_LAST=null;
   document.getElementById('delBar').classList.remove('undo');
-  save();redrawAll();showHint('已撤销上次删除');
+  save();redrawAll();logOp('撤销删除');showHint('已撤销上次删除');
 }
 /* ---- 框选（lasso）：拖一个矩形，松手执行 mode 对应动作 ---- */
 var LASSO={on:false,active:false,mode:null,x0:0,y0:0,x1:0,y1:0};
 function lassoToggle(on,mode){
-  LASSO.on=on;LASSO.mode=on?(mode||'del'):null;
+  LASSO.on=on;LASSO.mode=on?(mode||'del'):null;if(on)logOp('框选开启('+(mode||'del')+')');
   if(on){map.dragPan.disable();}
   else{map.dragPan.enable();}
   var el=document.getElementById('lasso');if(el)el.style.display='none';
@@ -1421,7 +1449,7 @@ function lassoEnd(){
   var a=map.unproject([Math.min(LASSO.x0,LASSO.x1),Math.min(LASSO.y0,LASSO.y1)]),b=map.unproject([Math.max(LASSO.x0,LASSO.x1),Math.max(LASSO.y0,LASSO.y1)]);
   var bb=[a.lng,b.lat,b.lng,a.lat];
   if(mode==='del')delInBox(bb);
-  else{detClose();runDetect(bb);}
+  else{logOp('框选识别 '+bb.map(function(v){return +v.toFixed(4)}).join(','));detClose();runDetect(bb);}
 }
 map.on('mousedown',function(e){if(LASSO.on&&!e.defaultPrevented){e.preventDefault();lassoStart(e.point);}});
 map.on('mousemove',function(e){lassoMove(e.point);});
@@ -1450,7 +1478,7 @@ document.getElementById('btnDetect').onclick=function(){
   if(document.getElementById('detM').classList.contains('open')){detClose();return;}
   detOpen();
 };
-function detConfirm(){detClose();runDetect();}
+function detConfirm(){logOp('识别当前屏幕');detClose();runDetect();}
 function detDelMode(){detClose();delToggle(true);}
 map.on('click',function(e){
   if(document.getElementById('detM').classList.contains('open')&&!LASSO.active){detClose();} // 识别面板打开时点地图=关闭（点屋顶框仍会打开卡片）
@@ -1513,7 +1541,7 @@ function detectRoofs(bb){
           var h=newHouse((bx[0]+bx[2])/2,(bx[1]+bx[3])/2);
           h.bbox=bx;h.auto=1;if(bx.feat)h._feat=bx.feat;DATA.houses.push(h);added++;
         });
-        save();redrawAll();
+        save();redrawAll();logOp('识别完成 +'+added+' 跳过'+skip);
         showHint('✅ 识别出 '+added+' 个屋顶'+(skip?('，跳过 '+skip+' 个已有标记'):'')+'；点框填写编号/户主；要清理误框：再点「识别」→批量删除');
       }catch(err){showHint('识别失败：'+err.message);}
     },30);
@@ -3034,7 +3062,7 @@ function relSetX(k){
     document.getElementById('relM').classList.add('open');document.getElementById('relBody').classList.remove('hide');
     return;
   }
-  REL_X=k;buildGraph();refreshRel();
+  logOp('切换关系主体');REL_X=k;buildGraph();refreshRel();
   var p=G.nodes[k];if(p)map.panTo([p.cx,p.cy]);
   document.getElementById('relM').classList.remove('open');
 }
@@ -3044,6 +3072,7 @@ function relEnter(k){
   map.setPaintProperty('houses-dot','icon-opacity',.35);
   map.setPaintProperty('houses-tick','icon-opacity',.35);
   document.getElementById('relM').classList.remove('open');
+  logOp('进入关系模式 主体'+(G.nodes[k]?G.nodes[k].no||'':''));
   document.getElementById('legend').classList.remove('folded');
   document.getElementById('legend').classList.add('relmode');
   refreshRel();
@@ -3056,6 +3085,7 @@ function relEnter(k){
   showHint('点名牌切换主体；再点一次主体可看亲属列表');
 }
 function relExit(){
+  logOp('退出关系模式');
   REL_MODE=false;REL_X=null;
   document.getElementById('relM').classList.remove('open');
   document.getElementById('legend').classList.remove('relmode');
@@ -3119,7 +3149,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.7';
+window.__VER='v4.8';
 </script>
 </body>
 </html>
