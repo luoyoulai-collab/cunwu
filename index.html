@@ -185,6 +185,30 @@ table.st th{background:#f1f5f9}
 .nolab{height:20px;min-width:20px;width:auto;padding:0 6px;border-radius:10px;background:rgba(37,99,235,.92);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab;white-space:nowrap}
 .nolab.empty{width:12px;height:12px;background:rgba(37,99,235,.55)}
 .hallmk{font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));cursor:pointer}
+.hallmk{font-size:30px}
+#hub{position:absolute;left:0;top:0;z-index:26;pointer-events:none;display:none}
+#hub.open{display:block}
+.hubbtn{position:absolute;left:0;top:0;width:64px;height:64px;margin:0;padding:0;border:none;background:transparent;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%) scale(.2);opacity:0;transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .2s;-webkit-tap-highlight-color:transparent}
+#hub.open .hubbtn{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1);opacity:1}
+.hubbtn .hi{display:flex;align-items:center;justify-content:center;width:50px;height:50px;margin:0 auto;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:24px;border:2px solid #e2e8f0}
+.hubbtn:active .hi{background:#e0e7ff}
+.hubbtn .hl{display:block;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);margin-top:2px;white-space:nowrap}
+.hubtitle{position:absolute;left:0;top:26px;transform:translateX(-50%);font-size:10px;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;opacity:.9}
+.archPanel{max-height:84vh;display:flex;flex-direction:column;padding-bottom:10px}
+.archChips{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding:4px 0;margin-bottom:2px;scrollbar-width:none}
+.archChips::-webkit-scrollbar{display:none}
+.archChips .chip{flex:none;white-space:nowrap;padding:5px 10px;font-size:12px}
+.archList{flex:1;overflow-y:auto;min-height:160px;max-height:44vh;margin-top:6px}
+.archYear{font-size:12px;font-weight:700;color:#475569;margin:10px 0 4px;padding-left:2px}
+.archItem{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;background:#f8fafc;margin-bottom:6px;cursor:pointer}
+.archItem .ai{font-size:22px;flex:none}
+.archItem .at{font-size:13.5px;font-weight:600;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.archItem .as{font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+.archItem .am{flex:none;font-size:10px;color:#64748b;background:#e2e8f0;border-radius:999px;padding:2px 7px;white-space:nowrap}
+.archEmpty{text-align:center;color:#64748b;font-size:13px;line-height:1.7;padding:28px 12px}
+.archBar{display:flex;gap:6px;margin-top:8px}
+.archBar .btn{padding:9px 4px;font-size:12.5px}
+
 /* ===== 镇政府地标（白底红圈 + 镇政府标签：点开工作台，可拖动校准位置） ===== */
 /* 脉冲动画做在内层 .gi 上——库把定位 transform 写在标记根元素上，根元素不能动 */
 .govmk{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));user-select:none;-webkit-user-select:none}
@@ -387,10 +411,49 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.8.3 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.9 · 数据仅存本机</div>
   </div>
 </div>
 
+<!-- 村部环绕菜单 -->
+<div id="hub"></div>
+<!-- 村部档案馆 -->
+<div id="archM" class="sheet" onclick="if(event.target===this)archClose()"><div class="mpanel archPanel">
+  <h3 style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span>🏛️ 村部档案馆<span id="archCatName" style="color:#64748b;font-weight:500;font-size:13px"></span></span><button class="btn small" onclick="archClose()">关闭</button></h3>
+  <div id="archCats" class="chips archChips"></div>
+  <div id="archYears" class="chips archChips"></div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="search" id="archQ" placeholder="搜标题 / 备注 / 文件名 / 内容…" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:7px 10px;font-size:13px" oninput="ARCH.q=this.value;archRender()"><span id="archStat" style="font-size:12px;color:#64748b;white-space:nowrap"></span></div>
+  <div id="archBakTip" style="display:none;font-size:11px;color:#92400e;background:#fef3c7;border-radius:8px;padding:6px 8px;margin-top:6px"></div>
+  <div id="archList" class="archList"></div>
+  <div class="archBar">
+    <button class="btn pri" style="flex:1" onclick="archUploadOpen()">⬆️ 上传文件</button>
+    <button class="btn" style="flex:1" onclick="archNoteOpen()">📝 记一条</button>
+    <button class="btn" style="flex:1" onclick="archExport()">💾 导出</button>
+    <button class="btn" style="flex:1" onclick="archImport()">📥 导入</button>
+  </div>
+  <p style="font-size:11px;color:#94a3b8;margin-top:6px">文件只保存在这台手机的浏览器里，清理浏览器数据会丢失——请定期「💾 导出」备份到「文件」App 或电脑；换手机时用「📥 导入」恢复。</p>
+</div></div>
+<!-- 上传 -->
+<div id="archUp" class="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="mpanel">
+  <h3 style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">⬆️ 上传到档案馆<button class="btn small" onclick="document.getElementById('archUp').classList.remove('open')">关闭</button></h3>
+  <div class="btn pri" style="width:100%;margin-bottom:10px;padding:12px;text-align:center;cursor:pointer" onclick="archUpPick()">📱 选择文件（可多选：Word / Excel / PDF / 图片 / 压缩包…）</div>
+  <div id="archUpBody"></div>
+  <button class="btn pri" style="width:100%;margin-top:10px" onclick="archUpSave()">✅ 存入档案馆</button>
+</div></div>
+<!-- 文字记录 -->
+<div id="archNote" class="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="mpanel">
+  <h3 style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">📝 记一条信息<button class="btn small" onclick="document.getElementById('archNote').classList.remove('open')">关闭</button></h3>
+  <div id="archNoteBody"></div>
+  <button class="btn pri" id="ntSave" style="width:100%;margin-top:10px" onclick="archNoteSave()">✅ 保存</button>
+</div></div>
+<!-- 详情 -->
+<div id="archD" class="sheet" onclick="if(event.target===this)archCloseD()"><div class="mpanel" style="max-height:80vh;overflow-y:auto">
+  <h3 style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px">资料详情</span><button class="btn small" onclick="archCloseD()">关闭</button></h3>
+  <div id="archDBody"></div>
+  <div id="archDBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
+</div></div>
+<input type="file" id="archFile" multiple style="display:none">
+<input type="file" id="archZip" accept=".zip,application/zip" style="display:none">
 <!-- 更新日志 -->
 <div id="logM" class="sheet" onclick="if(event.target===this)this.classList.remove('open')"><div class="mpanel" style="max-height:70vh">
   <h3 style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">📜 更新日志<button class="btn small" onclick="document.getElementById('logM').classList.remove('open')">关闭</button></h3>
@@ -516,6 +579,7 @@ table.st th{background:#f1f5f9}
   <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;padding:20px;max-height:86vh;overflow-y:auto">
     <h3 style="margin-bottom:12px;display:flex;justify-content:space-between">💾 数据管理 <button class="btn small" onclick="document.getElementById('dataM').style.display='none'">关闭</button></h3>
     <div id="bakNote" style="display:none;font-size:12px;background:#fef9c3;border-radius:10px;padding:9px 12px;margin-bottom:12px"></div>
+      <div id="archNote2" style="display:none;font-size:12px;background:#fef3c7;color:#92400e;border-radius:8px;padding:8px 10px;margin-top:6px"></div>
     <p style="font-size:13px;color:#6b7280;line-height:1.8;margin-bottom:14px">所有数据自动保存在本浏览器中，<b>不上传任何服务器</b>。建议每次录完一批数据后<b>导出备份文件</b>存到手机「文件」里——即使浏览器数据被系统清理，也能一键恢复（数据+账号都在备份里）。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn pri" onclick="exportJSON()">⬇️ 导出备份(JSON)</button>
@@ -779,6 +843,267 @@ document.getElementById('btnLoc').onclick=function(){
   locStart();
 };
 
+/* ============ 🏛️ 村部档案馆（v4.9）：点村部图标展开环绕菜单 → 六大板块 → 上传文件/记事/搜索/按年归档/导出导入 ============ */
+var ARCH_CATS=[['dj','党建','🔴'],['cw','财务','💰'],['mz','民政','🔵'],['ny','农业','🟢'],['ly','林业','🟩'],['qt','其它','⚪']];
+var ARCH_CATNAME={dj:'党建',cw:'财务',mz:'民政',ny:'农业',ly:'林业',qt:'其它'};
+function archCatName(k){return ARCH_CATNAME[k]||k;}
+/* ---- 环绕菜单 ---- */
+var HUB_ON=false;
+function hubToggle(on){
+  HUB_ON=!!on;var hub=document.getElementById('hub');
+  if(!HUB_ON){hub.classList.remove('open');hub.innerHTML='';return;}
+  if(!hallMk||!hallMk.getElement()){showHint('请先设置村部：⋯ → 设置村部');HUB_ON=false;return;}
+  var er=hallMk.getElement().getBoundingClientRect(),cr=map.getContainer().getBoundingClientRect();
+  var cx=er.left+er.width/2-cr.left,cy=er.top+er.height/2-cr.top;
+  hub.style.left=cx+'px';hub.style.top=cy+'px';
+  var pos=[[-86,-136],[0,-150],[86,-136],[-86,-70],[86,-70],[0,-84]]; // 两排环绕在图标上方
+  var h='';
+  ARCH_CATS.forEach(function(c,i){var p=pos[i];h+='<button class="hubbtn" style="--tx:'+p[0]+'px;--ty:'+p[1]+'px;transition-delay:'+(i*30)+'ms" onclick="archOpen(\''+c[0]+'\')"><span class="hi">'+c[2]+'</span><span class="hl">'+c[1]+'</span></button>';});
+  h+='<div class="hubtitle">村部档案馆</div>';
+  hub.innerHTML=h;hub.classList.add('open');
+}
+function hideHub(){if(HUB_ON)hubToggle(false);}
+map.on('move',hideHub);map.on('click',hideHub);
+/* ---- 数据层：IndexedDB 存文件本体（blob） ---- */
+var archDb=null;
+function archDB(){
+  if(archDb)return Promise.resolve(archDb);
+  return new Promise(function(res,rej){
+    var rq=indexedDB.open('tanyuan_archive',1);
+    rq.onupgradeneeded=function(){rq.result.createObjectStore('files',{keyPath:'id'});};
+    rq.onsuccess=function(){archDb=rq.result;res(archDb);};rq.onerror=function(){rej(rq.error);};
+  });
+}
+function archAll(){return archDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction('files').objectStore('files').getAll();r.onsuccess=function(){res(r.result||[]);};r.onerror=function(){rej(r.error);};});});}
+function archPut(rec){return archDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction('files','readwrite').objectStore('files').put(rec);r.onsuccess=function(){res();};r.onerror=function(){rej(r.error);};});});}
+function archDel(id){return archDB().then(function(db){return new Promise(function(res,rej){var r=db.transaction('files','readwrite').objectStore('files').delete(id);r.onsuccess=function(){res();};r.onerror=function(){rej(r.error);};});});}
+function archCanEdit(){return ROLE==='admin'||ROLE==='wl';}
+/* ---- 面板 ---- */
+var ARCH={cat:'all',year:'all',q:''};
+function archOpen(cat){
+  hideHub();
+  if(!archCanEdit()){goHome();showHint('档案馆仅村干部可用');return;}
+  ARCH.cat=cat||'all';ARCH.year='all';ARCH.q='';
+  document.getElementById('archQ').value='';
+  document.getElementById('archM').classList.add('open');
+  archRender();
+  logOp('打开档案馆 '+(cat?archCatName(cat):'全部'));
+}
+function archClose(){document.getElementById('archM').classList.remove('open');}
+function fmtSize(n){if(n==null)return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(0)+' KB';return (n/1048576).toFixed(1)+' MB';}
+function extOf(name){var m=String(name||'').match(/\.([a-z0-9]{1,5})$/i);return m?m[1].toLowerCase():'';}
+function fileIcon(rec){
+  if(rec.kind==='note')return '📝';
+  var e=extOf(rec.name);if(/^(jpg|jpeg|png|gif|webp|heic)$/.test(e))return '🖼️';if(e==='pdf')return '📕';
+  if(/^(doc|docx)$/.test(e))return '📘';if(/^(xls|xlsx|csv)$/.test(e))return '📗';if(/^(zip|rar|7z)$/.test(e))return '🗜️';
+  if(/^(ppt|pptx)$/.test(e))return '📙';if(/^(mp4|mov)$/.test(e))return '🎬';return '📄';
+}
+function archRender(){
+  archAll().then(function(recs){
+    window.__archRecs=recs;
+    var counts={};recs.forEach(function(r){counts[r.cat]=(counts[r.cat]||0)+1;});
+    var years={};recs.forEach(function(r){years[r.year]=1;});
+    var yl=Object.keys(years).sort().reverse();
+    if(ARCH.year!=='all'&&!years[ARCH.year])ARCH.year='all';
+    var ch='<button class="chip'+(ARCH.cat==='all'?' on':'')+'" onclick="ARCH.cat=\'all\';archRender()">全部 '+(recs.length||'')+'</button>';
+    ARCH_CATS.forEach(function(c){ch+='<button class="chip'+(ARCH.cat===c[0]?' on':'')+'" onclick="ARCH.cat=\''+c[0]+'\';archRender()">'+c[2]+' '+c[1]+' '+(counts[c[0]]||'')+'</button>';});
+    document.getElementById('archCats').innerHTML=ch;
+    var yh='<button class="chip'+(ARCH.year==='all'?' on':'')+'" onclick="ARCH.year=\'all\';archRender()">所有年份</button>';
+    yl.forEach(function(y){yh+='<button class="chip'+(ARCH.year===y?' on':'')+'" onclick="ARCH.year=\''+y+'\';archRender()">'+y+'</button>';});
+    document.getElementById('archYears').innerHTML=yh;
+    document.getElementById('archCatName').textContent=ARCH.cat==='all'?'':'· '+archCatName(ARCH.cat);
+    var q=ARCH.q.trim().toLowerCase();
+    var list=recs.filter(function(r){return (ARCH.cat==='all'||r.cat===ARCH.cat)&&(ARCH.year==='all'||r.year===ARCH.year)&&(!q||((r.title+' '+(r.note||'')+' '+(r.name||'')+' '+(r.text||'')).toLowerCase().indexOf(q)>=0));});
+    list.sort(function(a,b){return b.ts-a.ts;});
+    var bytes=0;list.forEach(function(r){bytes+=(r.size||0);});
+    document.getElementById('archStat').textContent=list.length+' 份'+(bytes?' · '+fmtSize(bytes):'');
+    var h='';
+    if(!list.length){
+      h='<div class="archEmpty">'+(recs.length?'没有匹配的资料，换个关键词或年份试试':'档案馆还是空的。<br>点下方「⬆️ 上传文件」把村上的文件放进来，或「📝 记一条」写下重要信息。<br><small>文件只保存在您这台手机里，请定期「💾 导出」做备份。</small>')+'</div>';
+    }else{
+      var curYear=null;
+      list.forEach(function(r){
+        if(r.year!==curYear){curYear=r.year;h+='<div class="archYear">'+r.year+' 年</div>';}
+        h+='<div class="archItem" onclick="archDetail(\''+r.id+'\')"><span class="ai">'+fileIcon(r)+'</span><div style="flex:1;min-width:0"><div class="at">'+esc(r.title)+'</div><div class="as">'+(r.kind==='note'?'文字记录':esc(r.name))+(r.size?' · '+fmtSize(r.size):'')+(r.note?' · '+esc(r.note).slice(0,40):'')+'</div></div><span class="am">'+archCatName(r.cat)+'</span></div>';
+      });
+    }
+    document.getElementById('archList').innerHTML=h;
+    var bak=localStorage.getItem('tanyuan_archbak');
+    var days=bak?Math.floor((Date.now()-bak)/86400000):null;
+    document.getElementById('archBakTip').style.display=(recs.length&&(!bak||days>=7))?'block':'none';
+    document.getElementById('archBakTip').innerHTML='⚠️ '+(bak?('上次导出备份是 '+days+' 天前'):'还没有导出过备份')+'——手机清理浏览器数据会丢失文件，建议点「💾 导出」保存到「文件」App 或电脑。';
+  }).catch(function(e){showHint('档案馆读取失败：'+e.message);});
+}
+/* ---- 上传文件 ---- */
+var archPicked=[];
+function archUploadOpen(){
+  if(!archCanEdit()){showHint('只有村干部能上传');return;}
+  archPicked=[];archUpForm();document.getElementById('archUp').classList.add('open');
+}
+function archUpPick(){document.getElementById('archFile').click();}
+document.getElementById('archFile').onchange=function(e){archPicked=[].slice.call(e.target.files||[]);e.target.value='';archUpForm();};
+function yearOpts(sel){var y=+new Date().getFullYear(),h='';for(var i=0;i<12;i++){h+='<option'+(String(y-i)===String(sel)?' selected':'')+'>'+(y-i)+'</option>';}return h;}
+function archUpForm(){
+  var cat=ARCH.cat==='all'?'qt':ARCH.cat;
+  var h='<div style="font-size:13px;color:#475569;margin-bottom:8px">已选 <b>'+archPicked.length+'</b> 个文件'+(archPicked.length?'：'+archPicked.map(function(f){return esc(f.name)}).join('、').slice(0,120):'')+'</div>'+
+    '<div class="frow"><div><label class="fl">归入板块</label><select id="up_cat">'+ARCH_CATS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===cat?' selected':'')+'>'+c[2]+' '+c[1]+'</option>';}).join('')+'</select></div>'+
+    '<div><label class="fl">年份</label><select id="up_year">'+yearOpts(new Date().getFullYear())+'</select></div></div>'+
+    '<div class="frow"><div><label class="fl">备注（可选，便于搜索）</label><input type="text" id="up_note" placeholder="如：2025 年第三季度党建台账"></div></div>';
+  document.getElementById('archUpBody').innerHTML=h;
+}
+function archUpSave(){
+  if(!archPicked.length){showHint('请先选择文件');return;}
+  var cat=document.getElementById('up_cat').value,year=+document.getElementById('up_year').value,note=document.getElementById('up_note').value.trim();
+  var n=0;
+  archPicked.reduce(function(p,f){return p.then(function(){
+    var title=f.name.replace(/\.[a-z0-9]{1,5}$/i,'');
+    var rec={id:uid(),cat:cat,year:year,title:title,note:note,kind:'file',name:f.name,type:f.type||'',size:f.size,blob:f,ts:Date.now()+n};
+    n++;return archPut(rec);
+  });},Promise.resolve()).then(function(){
+    document.getElementById('archUp').classList.remove('open');logOp('档案馆上传 '+n+' 个文件 '+archCatName(cat)+' '+year);archRender();showHint('✅ 已存入档案馆 '+n+' 个文件');
+  }).catch(function(e){showHint('保存失败：'+e.message+'（文件可能太大）');});
+}
+/* ---- 文字记录 ---- */
+function archNoteOpen(){
+  if(!archCanEdit()){showHint('只有村干部能记录');return;}
+  var cat=ARCH.cat==='all'?'qt':ARCH.cat;
+  document.getElementById('archNoteBody').innerHTML=
+    '<div class="frow"><div><label class="fl">标题</label><input type="text" id="nt_title" placeholder="如：2025 年低保户名单"></div></div>'+
+    '<div class="frow"><div><label class="fl">归入板块</label><select id="nt_cat">'+ARCH_CATS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===cat?' selected':'')+'>'+c[2]+' '+c[1]+'</option>';}).join('')+'</select></div>'+
+    '<div><label class="fl">年份</label><select id="nt_year">'+yearOpts(new Date().getFullYear())+'</select></div></div>'+
+    '<div class="frow"><div><label class="fl">内容</label><textarea id="nt_text" rows="6" placeholder="写下要保存的信息…" style="width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;font-family:inherit;box-sizing:border-box"></textarea></div></div>';
+  document.getElementById('archNote').classList.add('open');
+}
+function archNoteSave(editId){
+  var t=document.getElementById('nt_title').value.trim(),x=document.getElementById('nt_text').value.trim();
+  if(!t&&!x){showHint('请写标题或内容');return;}
+  var rec=editId?window.__archRecs.filter(function(r){return r.id===editId;})[0]:null;
+  if(rec){rec.title=t||rec.title;rec.text=x;rec.cat=document.getElementById('nt_cat').value;rec.year=+document.getElementById('nt_year').value;}
+  else rec={id:uid(),cat:document.getElementById('nt_cat').value,year:+document.getElementById('nt_year').value,title:t||x.slice(0,20),note:'',kind:'note',text:x,ts:Date.now()};
+  archPut(rec).then(function(){document.getElementById('archNote').classList.remove('open');logOp((editId?'修改':'新建')+'文字记录');archRender();showHint('✅ 已保存');});
+}
+/* ---- 详情 / 预览 / 分享 / 编辑 / 删除 ---- */
+var archUrls=[];
+function objUrl(blob){var u=URL.createObjectURL(blob);archUrls.push(u);return u;}
+function archRevoke(){archUrls.forEach(function(u){try{URL.revokeObjectURL(u);}catch(e){}});archUrls=[];}
+function archDetail(id){
+  var r=window.__archRecs.filter(function(x){return x.id===id;})[0];if(!r)return;
+  var body=document.getElementById('archDBody');var h='';
+  h+='<div style="font-size:12px;color:#64748b;margin-bottom:6px">'+fileIcon(r)+' '+archCatName(r.cat)+' · '+r.year+' 年 · '+new Date(r.ts).toLocaleDateString('zh-CN')+(r.size?' · '+fmtSize(r.size):'')+'</div>';
+  h+='<div style="font-size:16px;font-weight:700;color:#0f172a">'+esc(r.title)+'</div>';
+  if(r.note)h+='<div style="font-size:13px;color:#334155;margin-top:4px">备注：'+esc(r.note)+'</div>';
+  if(r.kind==='note')h+='<pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;color:#1e293b;background:#f8fafc;border-radius:10px;padding:10px;margin-top:8px">'+esc(r.text||'')+'</pre>';
+  else{
+    var e=extOf(r.name);
+    var u=r.blob?objUrl(r.blob):'';
+    if(/^(jpg|jpeg|png|gif|webp)$/.test(e)&&u)h+='<img src="'+u+'" style="width:100%;border-radius:10px;margin-top:8px;max-height:45vh;object-fit:contain;background:#000">';
+    else if(e==='pdf'&&u)h+='<iframe src="'+u+'" style="width:100%;height:48vh;border:0;border-radius:10px;margin-top:8px;background:#fff"></iframe>';
+    else if(/^(txt|md|csv)$/.test(e)&&u)h+='<iframe src="'+u+'" style="width:100%;height:36vh;border:0;border-radius:10px;margin-top:8px;background:#f8fafc"></iframe>';
+    else if(/^(heic)$/.test(e))h+='<div class="archEmpty">iPhone 照片格式，点下方「保存/分享」后可在「照片」App 查看</div>';
+    else h+='<div class="archEmpty">这个类型（'+(e.toUpperCase()||'文件')+'）网页里不能直接预览，点下方「保存/分享」用对应 App 打开</div>';
+  }
+  body.innerHTML=h;window.__archDetail=id;
+  var bar=document.getElementById('archDBar');
+  bar.innerHTML=(r.kind==='file'?'<button class="btn" onclick="archShare(\''+r.id+'\')">📤 保存/分享</button>':'')+
+    (archCanEdit()?'<button class="btn" onclick="archEdit(\''+r.id+'\')">✏️ 修改</button><button class="btn" style="color:#dc2626" onclick="archRemove(\''+r.id+'\')">🗑️ 删除</button>':'');
+  document.getElementById('archD').classList.add('open');
+}
+function archCloseD(){archRevoke();document.getElementById('archD').classList.remove('open');}
+function archShare(id){
+  var r=window.__archRecs.filter(function(x){return x.id===id;})[0];if(!r||!r.blob)return;
+  var name=(r.title||r.name).replace(/[\/\\:*?"<>|]/g,'_')+'.'+extOf(r.name);
+  var f=new File([r.blob],name,{type:r.type||'application/octet-stream'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:r.title}).catch(function(){});return;}
+  var a=document.createElement('a');a.href=objUrl(r.blob);a.download=name;document.body.appendChild(a);a.click();a.remove();showHint('已开始下载');
+}
+function archEdit(id){
+  var r=window.__archRecs.filter(function(x){return x.id===id;})[0];if(!r||!archCanEdit())return;
+  if(r.kind==='note'){archNoteOpen();document.getElementById('nt_title').value=r.title;document.getElementById('nt_text').value=r.text||'';document.getElementById('nt_cat').value=r.cat;document.getElementById('nt_year').innerHTML=yearOpts(r.year);window.__archEdit=id;document.getElementById('ntSave').onclick=function(){archNoteSave(id);};return;}
+  var body=document.getElementById('archDBody');
+  var h='<div class="frow"><div><label class="fl">标题</label><input type="text" id="ed_title" value="'+esc(r.title)+'" style="width:100%"></div></div>'+
+    '<div class="frow"><div><label class="fl">板块</label><select id="ed_cat">'+ARCH_CATS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===r.cat?' selected':'')+'>'+c[1]+'</option>';}).join('')+'</select></div>'+
+    '<div><label class="fl">年份</label><select id="ed_year">'+yearOpts(r.year)+'</select></div></div>'+
+    '<div class="frow"><div><label class="fl">备注</label><input type="text" id="ed_note" value="'+esc(r.note||'')+'" style="width:100%"></div></div>'+
+    '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" onclick="archEditSave(\''+r.id+'\')">保存</button><button class="btn" onclick="archCloseD()">取消</button></div>';
+  body.innerHTML=h;document.getElementById('archDBar').innerHTML='';
+}
+function archEditSave(id){
+  var r=window.__archRecs.filter(function(x){return x.id===id;})[0];if(!r)return;
+  r.title=document.getElementById('ed_title').value.trim()||r.title;r.cat=document.getElementById('ed_cat').value;r.year=+document.getElementById('ed_year').value;r.note=document.getElementById('ed_note').value.trim();
+  archPut(r).then(function(){archCloseD();archRender();showHint('✅ 已修改');});
+}
+function archRemove(id){
+  var r=window.__archRecs.filter(function(x){return x.id===id;})[0];if(!r)return;
+  if(!confirm('删除「'+r.title+'」？删除后无法恢复'))return;
+  archDel(id).then(function(){archCloseD();logOp('档案馆删除');archRender();showHint('已删除');});
+}
+/* ---- 导出 / 导入（zip：板块/年份/文件） ---- */
+var _jszip=null;
+function ensureJSZip(){
+  if(window.JSZip)return Promise.resolve();
+  if(_jszip)return _jszip;
+  _jszip=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=res;s.onerror=function(){_jszip=null;rej(new Error('加载压缩组件失败，请检查网络'));};document.head.appendChild(s);});
+  return _jszip;
+}
+function safeName(s){return String(s||'未命名').replace(/[\/\\:*?"<>|]/g,'_').slice(0,80);}
+function archExport(){
+  ensureJSZip().then(function(){return archAll();}).then(function(recs){
+    if(!recs.length){showHint('档案馆是空的，没有可导出的内容');return;}
+    var zip=new JSZip(),man=[];
+    recs.forEach(function(r){
+      var ext=r.kind==='note'?'txt':extOf(r.name);
+      var path='檀园村档案馆/'+archCatName(r.cat)+'/'+r.year+'/'+safeName(r.title)+(ext?'.'+ext:'');
+      if(r.kind==='note')zip.file(path,(r.text||'')+(r.note?'\n\n备注：'+r.note:''));
+      else zip.file(path,r.blob);
+      man.push({id:r.id,cat:r.cat,year:r.year,title:r.title,note:r.note,kind:r.kind,name:r.name,type:r.type,size:r.size,ts:r.ts,path:path});
+    });
+    zip.file('manifest.json',JSON.stringify(man));
+    return zip.generateAsync({type:'blob',compression:'DEFLATE'}).then(function(blob){
+      localStorage.setItem('tanyuan_archbak',String(Date.now()));
+      var f=new File([blob],'檀园村档案馆_'+new Date().toISOString().slice(0,10)+'.zip',{type:'application/zip'});
+      logOp('档案馆导出 '+recs.length+' 份');
+      if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'檀园村档案馆备份'}).then(function(){showHint('已导出，建议存到「文件」App 或电脑');},function(){}).catch(function(){});return;}
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();showHint('已开始下载备份');
+    });
+  }).catch(function(e){showHint('导出失败：'+e.message);});
+}
+function archImport(){document.getElementById('archZip').click();}
+document.getElementById('archZip').onchange=function(e){
+  var f=(e.target.files||[])[0];e.target.value='';if(!f)return;
+  ensureJSZip().then(function(){return JSZip.loadAsync(f);}).then(function(zip){
+    var man=null,files=[];
+    var names=Object.keys(zip.files);
+    var mf=zip.file('manifest.json');
+    return (mf?mf.async('string').then(function(s){try{man=JSON.parse(s);}catch(e){}}):Promise.resolve()).then(function(){
+      names.forEach(function(n){if(zip.files[n].dir||n==='manifest.json'||/__MACOSX/.test(n)||/\/\./.test(n))return;files.push(n);});
+      var manBy={};(man||[]).forEach(function(m){manBy[m.path]=m;});
+      return archAll().then(function(existing){
+        var have={};existing.forEach(function(r){have[r.id]=1;have[r.cat+'/'+r.year+'/'+r.title]=1;});
+        var jobs=[],skipped=0;
+        files.forEach(function(n){
+          var m=manBy[n];
+          var cat='qt',year=new Date().getFullYear(),title=n.split('/').pop();
+          if(m){cat=m.cat;year=m.year;title=m.title;}
+          else{ // 没有清单：按文件夹结构推断「板块/年份/文件」
+            var parts=n.split('/').filter(Boolean);
+            parts.forEach(function(p){ARCH_CATS.forEach(function(c){if(p.indexOf(c[1])>=0)cat=c[0];});});
+            var ym=parts.filter(function(p){return /^(19|20)\d{2}$/.test(p);})[0];if(ym)year=+ym;
+            title=title.replace(/\.[a-z0-9]{1,5}$/i,'');
+          }
+          if((m&&have[m.id])||(cat==='qt'&&!m&&have['qt/'+year+'/'+title])){skipped++;return;}
+          jobs.push(zip.files[n].async('blob').then(function(blob){
+            var isNote=m&&m.kind==='note';
+            var rec=m?{id:m.id,cat:m.cat,year:m.year,title:m.title,note:m.note,kind:m.kind,name:m.name,type:m.type,size:m.size,ts:m.ts}:{id:uid(),cat:cat,year:year,title:title,note:'导入',kind:'file',name:title+(extOf(n)?'.'+extOf(n):''),type:'',size:blob.size,ts:Date.now()};
+            if(isNote){return blob.text().then(function(t){rec.text=t.replace(/\n\n备注：[\s\S]*$/,'');return rec;});}
+            rec.blob=blob;return rec;
+          }).then(function(rec){return archPut(rec);}));
+        });
+        return Promise.all(jobs).then(function(){logOp('档案馆导入 '+jobs.length+' 份 跳过'+skipped);archRender();showHint('✅ 导入 '+jobs.length+' 份'+(skipped?'，跳过重复 '+skipped+' 份':''));});
+      });
+    });
+  }).catch(function(e){showHint('导入失败：'+e.message);});
+};
+
 /* ============ 版本同步 / 更新日志 / 问题反馈（v4.6） ============ */
 var ERR_LOG=[];
 (function(){
@@ -787,6 +1112,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.9',d:'2026-12-26',items:['新增「村部档案馆」：点地图上的 🏛️ 村部图标，展开党建 / 财务 / 民政 / 农业 / 林业 / 其它六个板块','每个板块可上传 Word、Excel、PDF、图片、压缩包等文件（按年份归档），也可直接写下重要信息','支持搜索、按板块和年份筛选；图片和 PDF 可直接预览，文件可保存/分享到「文件」App','一键导出为按「板块/年份」分文件夹的 zip 备份，换手机时导入恢复；电脑上整理好的文件夹打包也能直接导入并自动归类','仅村干部可用；文件只在本机，请定期导出备份']},
   {v:'v4.8.3',d:'2026-12-26',items:['修复从桌面图标进入时停留在旧位置：页面从后台恢复会自动刷新到最新版并回到村部；桌面 App 离开 2 分钟以上再回来自动回村部']},
   {v:'v4.8.2',d:'2026-12-26',items:['打开页面时自动检查并更新到最新版本（正在填写户档时不打扰，只亮红点）','从其它 App 切回来超过 30 分钟，自动回到村部']},
   {v:'v4.8.1',d:'2026-12-26',items:['登录后自动到达村部（设置过村部的话），不用再点「回村」']},
@@ -931,7 +1257,7 @@ map.on('zoomend',function(){var z=+map.getZoom().toFixed(1);if(_lastZoom!==z){lo
 map.on('moveend',function(){if(Date.now()-_lastMoveT>4000){var c=map.getCenter();logOp('地图移到 '+c.lng.toFixed(4)+','+c.lat.toFixed(4));_lastMoveT=Date.now();}});
 map.on('click',function(e){if(e.lngLat)logOp('点地图 '+e.lngLat.lng.toFixed(4)+','+e.lngLat.lat.toFixed(4));});
 
-/* ============ 工具模式切换 ============ */
+
 var tool=null; // 'pen'|'hall'|'gov'
 function setTool(t){
   if(typeof DELMODE!=='undefined'&&DELMODE)delToggle(false);else if(typeof detClose==='function')detClose(); // 切换工具时退出删除模式/识别框选，恢复地图拖动
@@ -1300,8 +1626,8 @@ var hallMk=null;
 function drawHall(){
   if(hallMk){hallMk.remove();hallMk=null;}
   if(!DATA.hall)return;
-  var el=document.createElement('div');el.className='hallmk';el.textContent='🏛️';el.title='村部（点一下回到村部）';
-  el.onclick=function(ev){ev.stopPropagation();goHome();};
+  var el=document.createElement('div');el.className='hallmk';el.textContent='🏛️';el.title='村部（点一下打开档案馆）';
+  el.onclick=function(ev){ev.stopPropagation();hideHub();if(typeof archCanEdit==='function'&&archCanEdit())setTimeout(function(){hubToggle(true);},0);else goHome();};
   hallMk=new maplibregl.Marker({element:el}).setLngLat(DATA.hall).addTo(map);
 }
 /* ============ 镇政府（v3.8） ============
@@ -1895,6 +2221,9 @@ document.getElementById('btnData').onclick=function(){
     note.style.background='#ecfdf5';note.style.color='#065f46';
     note.textContent='✅ 上次备份：'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+'（其后又有'+dirty+'次修改未导出）';
   }else note.style.display='none';
+  // 档案馆文件不在此备份内：单独提醒
+  var an=document.getElementById('archNote2');
+  if(typeof archAll==='function')archAll().then(function(recs){if(recs.length){an.style.display='block';an.textContent='📎 村部档案馆里有 '+recs.length+' 份文件不包含在下面的数据备份中，请到地图上的 🏛️ 村部图标 → 档案馆 → 「💾 导出」单独备份。';}else an.style.display='none';}).catch(function(){});
 };
 function dl(name,content,type){
   var a=document.createElement('a');var b=new Blob([content],{type:type||'application/octet-stream'});
@@ -3186,7 +3515,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.8.3';
+window.__VER='v4.9';
 </script>
 </body>
 </html>
