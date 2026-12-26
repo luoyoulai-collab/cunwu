@@ -411,7 +411,7 @@ table.st th{background:#f1f5f9}
     <button class="mi" onclick="openLog()">📜 更新日志<small>每个版本改了什么</small></button>
     <button class="mi" onclick="openFeedback()">🐞 反馈问题<small>一键复制诊断信息，发给开发者</small></button>
     <button class="mi" onclick="document.getElementById('guide').classList.add('open');document.getElementById('moreM').classList.remove('open')">❓ 使用说明</button>
-    <div class="mver">檀园村务图 v4.9 · 数据仅存本机</div>
+    <div class="mver">檀园村务图 v4.9.1 · 数据仅存本机</div>
   </div>
 </div>
 
@@ -706,12 +706,14 @@ map.on('load',function(){
   // 我的位置：精度圈 + 蓝点（v4.2 现场定位）
   map.addSource('me',{type:'geojson',data:emptyFC()});
   var mpp=40075016.686*Math.cos((VILLAGE[1]||27.7)*Math.PI/180); // 该纬度的"赤道周长"投影，用于米→像素换算
-  map.addLayer({id:'me-acc',type:'circle',source:'me',paint:{'circle-radius':['*',['/',['get','acc'],mpp/256],['^',2,['zoom']]],'circle-color':'#3b82f6','circle-opacity':.15,'circle-pitch-alignment':'map'}});
+    var r0=['/',['get','acc'],mpp/256],zoomPow=['step',['zoom'],r0];for(var zi=1;zi<=22;zi++)zoomPow.push(zi,['*',Math.pow(2,zi),r0]); // 精度圈半径=acc/每像素米数×2^zoom（zoom 表达式须在顶层 step 内）
+  map.addLayer({id:'me-acc',type:'circle',source:'me',paint:{'circle-radius':zoomPow,'circle-color':'#3b82f6','circle-opacity':.12}}); // 精度圈（v4.2 原写法被 MapLibre 拒绝，v4.9.1 修复）
   map.addLayer({id:'me-halo',type:'circle',source:'me',paint:{'circle-radius':19,'circle-color':'#3b82f6','circle-opacity':.3}});
   map.addLayer({id:'me-dot',type:'circle',source:'me',paint:{'circle-radius':10.5,'circle-color':'#ffffff'}});
   map.addLayer({id:'me-core',type:'circle',source:'me',paint:{'circle-radius':7,'circle-color':'#2563eb'}});
   map.addLayer({id:'rel-lines',type:'line',source:'rel',filter:['==',['get','kind'],'line'],paint:{'line-color':'#7c3aed','line-width':2,'line-dasharray':[4,3],'line-opacity':.9}},'lab');
   map.addLayer({id:'rel-lab',type:'symbol',source:'rel',filter:['==',['get','kind'],'label'],layout:{'icon-image':['image',['get','img']],'icon-allow-overlap':true,'icon-ignore-placement':true}},'lab');
+  map.addLayer({id:'houses-drag',type:'symbol',source:'houses',filter:['==',['get','drag'],1],layout:{'icon-image':['image',['concat','h_',['get','txt']]],'icon-size':['interpolate',['exponential',1.414],['zoom'],14.66,.675,16.5,1.5,18.26,1.95],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'}}); // 长按时放大的圆点（叠在原圆点上）
   map.addLayer({id:'houses-tick',type:'symbol',source:'houses',filter:['>',['get','ticks'],0],layout:{'icon-image':['image',['concat','tk_',['min',['get','ticks'],5]]],'icon-size':fExpr,'icon-offset':[0,18.5],'icon-allow-overlap':true,'icon-ignore-placement':true,'icon-pitch-alignment':'viewport'},paint:{'icon-opacity':1}});
   // 屋顶框图层
   map.addSource('roofs',{type:'geojson',data:roofsFC()});
@@ -1112,6 +1114,7 @@ var ERR_LOG=[];
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+(e.reason&&(e.reason.message||e.reason)));});
 })();
 var CHANGELOG=[
+  {v:'v4.9.1',d:'2026-12-26',items:['圆点标记改为长按才能拖动：按住约 0.4 秒圆点放大后可拖，松手恢复原大小；直接滑动只会拖动地图，不再误带标记']},
   {v:'v4.9',d:'2026-12-26',items:['新增「村部档案馆」：点地图上的 🏛️ 村部图标，展开党建 / 财务 / 民政 / 农业 / 林业 / 其它六个板块','每个板块可上传 Word、Excel、PDF、图片、压缩包等文件（按年份归档），也可直接写下重要信息','支持搜索、按板块和年份筛选；图片和 PDF 可直接预览，文件可保存/分享到「文件」App','一键导出为按「板块/年份」分文件夹的 zip 备份，换手机时导入恢复；电脑上整理好的文件夹打包也能直接导入并自动归类','仅村干部可用；文件只在本机，请定期导出备份']},
   {v:'v4.8.3',d:'2026-12-26',items:['修复从桌面图标进入时停留在旧位置：页面从后台恢复会自动刷新到最新版并回到村部；桌面 App 离开 2 分钟以上再回来自动回村部']},
   {v:'v4.8.2',d:'2026-12-26',items:['打开页面时自动检查并更新到最新版本（正在填写户档时不打扰，只亮红点）','从其它 App 切回来超过 30 分钟，自动回到村部']},
@@ -1373,7 +1376,7 @@ function drawRoofLabel(h){
 function removeMarker(id){if(markers[id]){markers[id].remove();delete markers[id];}else refreshHouses();}
 function housesFC(){
   return {type:'FeatureCollection',features:DATA.houses.filter(function(h){return !h.ring&&!h.bbox;}).map(function(h){
-    return {type:'Feature',geometry:{type:'Point',coordinates:[h.lon,h.lat]},properties:{id:h.id,txt:houseTxt(h),ticks:houseTicks(h)}};
+    return {type:'Feature',geometry:{type:'Point',coordinates:[h.lon,h.lat]},properties:{id:h.id,txt:houseTxt(h),ticks:houseTicks(h),drag:(dragH&&dragH.armed&&dragH.id===h.id)?1:0}};
   })};
 }
 function houseTxt(h){
@@ -1421,18 +1424,27 @@ function ensureIcons(h){
     });
   });
 }
-/* 拖动圆点：直接在地图上拖（管理员/白名单），村民拖动会弹回 */
-var dragH=null,lastDragT=0;
+/* 拖动圆点：长按 0.4 秒（圆点放大）后才能拖动，松手恢复原大小；直接滑动 = 正常拖地图，不会带走标记（管理员/白名单），村民拖动会弹回 */
+var dragH=null,lastDragT=0,LONG_MS=420,LONG_MOVE=8;
 function hsDown(e){
   if(tool||!e.features||!e.features.length)return;
-  e.preventDefault();
-  dragH={id:e.features[0].properties.id,moved:false,sx:e.point.x,sy:e.point.y};
-  var h=findH(dragH.id);if(h){dragH.lon=h.lon;dragH.lat=h.lat;}
-  map.dragPan.disable();
+  if(dragH)clearTimeout(dragH.timer);
+  var h=findH(e.features[0].properties.id);if(!h)return;
+  dragH={id:h.id,moved:false,armed:false,sx:e.point.x,sy:e.point.y,lon:h.lon,lat:h.lat,timer:setTimeout(armDrag,LONG_MS)};
+}
+function armDrag(){ // 长按到位：锁住地图，圆点放大
+  if(!dragH)return;
+  dragH.armed=true;map.dragPan.disable();logOp('长按圆点准备拖动');
+  if(navigator.vibrate)try{navigator.vibrate(12);}catch(x){}
+  refreshHouses();
 }
 function hsMove(e){
   if(!dragH||!e.point)return;
   var dx=e.point.x-dragH.sx,dy=e.point.y-dragH.sy;
+  if(!dragH.armed){ // 还没长按到位就滑动了：当作拖地图，放弃本次标记操作
+    if(dx*dx+dy*dy>LONG_MOVE*LONG_MOVE){clearTimeout(dragH.timer);dragH=null;}
+    return;
+  }
   if(dx*dx+dy*dy>25)dragH.moved=true;
   if(!dragH.moved)return;
   var h=findH(dragH.id);if(!h)return;
@@ -1441,21 +1453,22 @@ function hsMove(e){
 }
 function hsUp(){
   if(!dragH)return;
-  map.dragPan.enable();
+  clearTimeout(dragH.timer);
+  if(!dragH.armed){dragH=null;return;} // 没长按：地图正常拖动，不处理
+  map.dragPan.enable();lastDragT=Date.now(); // 长按过：松手不打开卡片
   var h=findH(dragH.id);
   if(dragH.moved&&h){
-    if(ROLE!=='admin'&&ROLE!=='wl'){h.lon=dragH.lon;h.lat=dragH.lat;refreshHouses();showHint('当前身份无编辑权限');}
+    if(ROLE!=='admin'&&ROLE!=='wl'){h.lon=dragH.lon;h.lat=dragH.lat;showHint('当前身份无编辑权限');}
     else{
-      h.moved=1;save();
+      h.moved=1;save();logOp('拖动圆点到新位置');
       var c=document.getElementById('f_coord');if(c&&editing&&editing.id===h.id)c.value=h.lon.toFixed(6)+', '+h.lat.toFixed(6);
     }
-    lastDragT=Date.now();
   }
-  dragH=null;
+  dragH=null;refreshHouses(); // 恢复原大小
 }
 function hsClick(e){
   if(!e.features||!e.features.length)return;
-  if((dragH&&dragH.moved)||Date.now()-lastDragT<300)return;
+  if(Date.now()-lastDragT<400)return; // 刚拖过 / 长按后松手：不打开卡片
   openCard(e.features[0].properties.id);
 }
 map.on('mousedown','houses-dot',hsDown);
@@ -1622,6 +1635,7 @@ function penSave(){
   showHint('✅ 区域「'+name+'」已保存 · '+mu.toFixed(2)+'亩');
 }
 /* 村部 */
+map.on('error',function(e){var m=e&&e.error&&e.error.message?e.error.message:'未知';ERR_LOG.push({t:new Date().toLocaleString('zh-CN',{hour12:false}),m:'地图: '+String(m).slice(0,160)});if(ERR_LOG.length>20)ERR_LOG.shift();}); // 图层/瓦片错误记入诊断
 var hallMk=null;
 function drawHall(){
   if(hallMk){hallMk.remove();hallMk=null;}
@@ -3515,7 +3529,7 @@ function relDel(id){
   save();buildGraph();refreshRel();
 }
 
-window.__VER='v4.9';
+window.__VER='v4.9.1';
 </script>
 </body>
 </html>
